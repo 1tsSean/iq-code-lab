@@ -61,7 +61,21 @@ header{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1
 </header>
 
 <style>
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:10px;padding:10px;height:calc(100vh - 88px);min-height:620px}
+main{--lf:0.47;display:grid;grid-template-columns:minmax(300px,calc(var(--lf) * 100%)) 12px minmax(0,1fr);gap:0;padding:10px;height:calc(100vh - 88px);min-height:620px}
+#split{cursor:col-resize;display:flex;align-items:center;justify-content:center;touch-action:none;border-radius:6px}
+#split::before{content:"";width:4px;height:44px;border-radius:3px;background:#323b47;transition:background .15s}
+#split:hover::before,#split.drag::before,#split:focus-visible::before{background:var(--acc)}
+body.codeFull main,body.fieldFull main{grid-template-columns:minmax(0,1fr)}
+body.codeFull #split,body.codeFull #right,body.codeFull #portPanel{display:none}
+body.codeFull #consolePanel{flex-basis:150px}
+body.fieldFull #split,body.fieldFull #left{display:none}
+body.fieldFull #right{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);grid-template-rows:minmax(0,1fr);overflow:hidden}
+body.fieldFull #fieldPanel{min-height:0;height:100%}
+body.fieldFull #brainPanel{overflow:auto}
+body.fieldFull .brainRow{grid-template-columns:minmax(0,1fr)}
+body.fieldFull .brain{justify-self:center}
+.mini.on{background:#16243a;border-color:#2f5ea8;color:#cfe0ff}
+.mini svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
 .col{display:flex;flex-direction:column;gap:10px;min-height:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .ph{display:flex;align-items:center;gap:8px;padding:7px 10px 7px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut);flex-wrap:wrap}
@@ -97,6 +111,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:10px;
 .menu summary{list-style:none;display:inline-flex;align-items:center;cursor:pointer}
 .menu summary::-webkit-details-marker{display:none}
 .menu summary::after{content:"▾";margin-left:5px;font-size:10px}
+.menuBody .mini{text-align:left;width:100%}
 .menuBody{position:absolute;right:0;top:36px;z-index:8;background:#161c25;border:1px solid #33404f;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:9px;min-width:260px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
 .ph .sp{margin-left:auto}
 .sel{height:30px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);padding:0 8px;font-size:13px;max-width:100%}
@@ -105,7 +120,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:10px;
 .mini:hover{border-color:#3a4350}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);cursor:pointer;user-select:none}
 .chk input{accent-color:var(--acc);width:15px;height:15px}
-@media (max-width:980px){main{grid-template-columns:minmax(0,1fr);height:auto}.col{min-height:auto}#editorPanel{flex:none}#editor{flex:none;height:56vh;min-height:320px}#consolePanel{flex:none;height:180px}}
+@media (max-width:980px){main{grid-template-columns:minmax(0,1fr)!important;height:auto}#split{display:none}.col{min-height:auto}body.fieldFull #right{display:flex;flex-direction:column}#editorPanel{flex:none}#editor{flex:none;height:56vh;min-height:320px}#consolePanel{flex:none;height:180px}}
 </style>
 <main>
 <section class="col" id="left">
@@ -113,8 +128,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:10px;
 <style>
 #editorPanel{flex:1 1 60%}
 #editor{flex:1;min-height:0;position:relative}
-#editor .CodeMirror{height:100%;background:#0f1318;color:#d7dde6;font:13.5px/1.55 var(--mono)}
-#editor textarea.fallback{width:100%;height:100%;resize:none;border:0;background:#0f1318;color:#d7dde6;font:13.5px/1.55 var(--mono);padding:10px;tab-size:2}
+#editor .CodeMirror{height:100%;background:#0f1318;color:#d7dde6;font:var(--code-size,13.5px)/1.55 var(--mono)}
+.zoomCtl{position:absolute;right:14px;bottom:12px;z-index:5;display:flex;align-items:center;background:rgba(22,27,34,.94);border:1px solid #333d4a;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.4);overflow:hidden}
+.zoomCtl button{height:36px;min-width:38px;border:0;background:transparent;font-size:18px;font-weight:600;color:#dbe3ec}
+.zoomCtl button:hover{background:#243042}
+#zoomReset{font:600 12px var(--mono);min-width:52px;color:#9fb3c8;border-inline:1px solid #2b3440}
+#editor textarea.fallback{width:100%;height:100%;resize:none;border:0;background:#0f1318;color:#d7dde6;font:var(--code-size,13.5px)/1.55 var(--mono);padding:10px;tab-size:2}
 .CodeMirror-gutters{background:#0f1318;border-right:1px solid #1f252d}
 .CodeMirror-linenumber{color:#4b5562}
 .CodeMirror-cursor{border-left:2px solid #8ab4ff}
@@ -152,12 +171,22 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
     <span class="sp"></span>
     <select class="sel" id="sample" aria-label="Load a sample program"></select>
     <button class="mini" id="apiBtn" aria-expanded="false" aria-controls="apiDrawer" title="Searchable list of supported commands">API reference</button>
-    <button class="mini" id="openBtn" title="Open a .cpp file or a VEXcode IQ project from your computer">Open</button>
-    <button class="mini" id="saveBtn" title="Download your code as main.cpp">Save</button>
-    <button class="mini" id="shareBtn" title="Copy a link that opens this exact code">Share link</button>
+    <details class="menu"><summary class="mini">File</summary>
+      <div class="menuBody">
+        <button class="mini" id="openBtn" title="Open a .cpp file or a VEXcode IQ project from your computer">Open a .cpp or VEXcode file…</button>
+        <button class="mini" id="saveBtn" title="Download your code as main.cpp">Save as main.cpp</button>
+        <button class="mini" id="shareBtn" title="Copy a link that opens this exact code">Copy a share link</button>
+      </div>
+    </details>
+    <button class="mini" id="expandCode" aria-pressed="false" title="Make the code fill the window (Esc to go back)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Expand</button>
     <input type="file" id="openFile" accept=".cpp,.h,.hpp,.txt,.iqcpp,.json" hidden>
   </div>
   <div id="editor">
+    <div class="zoomCtl" role="group" aria-label="Code text size">
+      <button type="button" id="zoomOut" aria-label="Make the code text smaller" title="Smaller (Ctrl −)">−</button>
+      <button type="button" id="zoomReset" aria-label="Reset the code text size" title="Reset (Ctrl 0)"><span id="zoomPct">100%</span></button>
+      <button type="button" id="zoomIn" aria-label="Make the code text bigger" title="Bigger (Ctrl +)">+</button>
+    </div>
     <aside id="apiDrawer" hidden>
       <div class="apiHead"><input id="apiSearch" type="search" placeholder="Search commands, e.g. driveFor" aria-label="Search the API"><button class="mini" id="apiClose" aria-label="Close the API reference">Close</button></div>
       <p class="apiTip">Click a command to insert it at the cursor. In the editor, type a device name and a dot (Drivetrain.) or press Ctrl+Space for suggestions.</p>
@@ -204,6 +233,8 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
 </div>
 </section>
 
+<div id="split" role="separator" aria-orientation="vertical" aria-label="Drag to resize the code and simulator panels" tabindex="0" title="Drag to resize · double-click to reset"></div>
+
 <section class="col" id="right">
 <style>
 #fieldPanel{flex:1 0 auto;min-height:540px}
@@ -224,6 +255,7 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
     <button class="mini" id="rotObj" hidden title="Rotate the selected object 45°">Rotate</button>
     <button class="mini" id="delObj" hidden title="Delete the selected object (Delete key)">Delete</button>
     <span class="sp"></span>
+    <button class="mini" id="expandField" aria-pressed="false" title="Make the field fill the window (Esc to go back)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Expand</button>
     <details class="menu"><summary class="mini">Options</summary>
       <div class="menuBody">
         <label class="chk"><input type="checkbox" id="resetOnRun" checked>Reset the robot and field on Run</label>
@@ -3786,6 +3818,8 @@ int main() {
         extraKeys: {
           'Ctrl-Enter': () => runProgram(), 'Cmd-Enter': () => runProgram(),
           'Ctrl-Space': showHint,
+          'Ctrl-=': () => zoomCode(1), 'Cmd-=': () => zoomCode(1), 'Shift-Ctrl-=': () => zoomCode(1), 'Shift-Cmd-=': () => zoomCode(1),
+          'Ctrl--': () => zoomCode(-1), 'Cmd--': () => zoomCode(-1), 'Ctrl-0': () => zoomCode(0), 'Cmd-0': () => zoomCode(0),
           Tab: (c) => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('  ', 'end'),
           'Shift-Tab': (c) => c.indentSelection('subtract'),
         },
@@ -3815,6 +3849,7 @@ int main() {
         goto(line) { if (!(line >= 1)) return; cm.setCursor({ line: line - 1, ch: 0 }); cm.scrollIntoView({ line: line - 1, ch: 0 }, 80); cm.focus(); },
         onChange(fn) { cm.on('change', fn); },
         hasFocus: () => cm.hasFocus(),
+        refresh: () => cm.refresh(),
         blur() { cm.getInputField().blur(); },
       };
     }
@@ -3835,6 +3870,7 @@ int main() {
       },
       onChange(fn) { ta.addEventListener('input', fn); },
       hasFocus: () => document.activeElement === ta,
+      refresh() { },
       blur() { ta.blur(); },
     };
   }
@@ -3860,6 +3896,61 @@ int main() {
     replaceArmed = { id: null, t: 0 };
     editor.set(s.code); store.set('code', s.code);
     log('Loaded sample: ' + s.title, 'info');
+  });
+
+
+  /* ------------------------------------------------------------ zoom, resizable split, expand */
+  const SIZES = [11, 12, 13.5, 15, 16.5, 18, 20, 22, 25, 28];
+  let sizeIdx = SIZES.indexOf(store.get('codeSize', 13.5));
+  if (sizeIdx < 0) sizeIdx = 2;
+  function applyCodeSize() {
+    document.documentElement.style.setProperty('--code-size', SIZES[sizeIdx] + 'px');
+    $('#zoomPct').textContent = Math.round(SIZES[sizeIdx] / 13.5 * 100) + '%';
+    $('#zoomOut').disabled = sizeIdx === 0; $('#zoomIn').disabled = sizeIdx === SIZES.length - 1;
+    store.set('codeSize', SIZES[sizeIdx]);
+    if (editor.refresh) editor.refresh();
+  }
+  function zoomCode(d) { sizeIdx = d === 0 ? 2 : Math.max(0, Math.min(SIZES.length - 1, sizeIdx + d)); applyCodeSize(); }
+  $('#zoomIn').addEventListener('click', () => zoomCode(1));
+  $('#zoomOut').addEventListener('click', () => zoomCode(-1));
+  $('#zoomReset').addEventListener('click', () => zoomCode(0));
+  applyCodeSize();
+
+  const mainEl = document.querySelector('main');
+  let lf = Number(store.get('split', 0.47));
+  if (!(lf >= 0.25 && lf <= 0.75)) lf = 0.47;
+  const setSplit = (v) => { lf = Math.max(0.25, Math.min(0.75, v)); mainEl.style.setProperty('--lf', lf.toFixed(4)); };
+  setSplit(lf);
+  const split = $('#split');
+  split.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); split.setPointerCapture(e.pointerId); split.classList.add('drag');
+    const r = mainEl.getBoundingClientRect();
+    const move = (ev) => setSplit((ev.clientX - r.left - 10) / (r.width - 20 - 12));
+    const up = () => { split.classList.remove('drag'); split.removeEventListener('pointermove', move); split.removeEventListener('pointerup', up); store.set('split', lf); if (editor.refresh) editor.refresh(); };
+    split.addEventListener('pointermove', move); split.addEventListener('pointerup', up);
+  });
+  split.addEventListener('dblclick', () => { setSplit(0.47); store.set('split', lf); if (editor.refresh) editor.refresh(); });
+  split.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setSplit(lf + (e.key === 'ArrowLeft' ? -0.03 : 0.03)); store.set('split', lf); if (editor.refresh) editor.refresh(); }
+  });
+
+  function setExpand(which) {
+    const code = which === 'code', field = which === 'field';
+    document.body.classList.toggle('codeFull', code);
+    document.body.classList.toggle('fieldFull', field);
+    $('#expandCode').classList.toggle('on', code); $('#expandCode').setAttribute('aria-pressed', String(code));
+    $('#expandField').classList.toggle('on', field); $('#expandField').setAttribute('aria-pressed', String(field));
+    $('#expandCode').lastChild.textContent = code ? 'Exit' : 'Expand';
+    $('#expandField').lastChild.textContent = field ? 'Exit' : 'Expand';
+    if (editor.refresh) setTimeout(() => editor.refresh(), 0);
+  }
+  const expanded = () => document.body.classList.contains('codeFull') ? 'code' : document.body.classList.contains('fieldFull') ? 'field' : null;
+  $('#expandCode').addEventListener('click', () => setExpand(expanded() === 'code' ? null : 'code'));
+  $('#expandField').addEventListener('click', () => setExpand(expanded() === 'field' ? null : 'field'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !expanded()) return;
+    if (document.querySelector('.CodeMirror-hints') || !$('#apiDrawer').hidden || !$('#chPanel').hidden || document.querySelector('details.menu[open]')) return;
+    setExpand(null);
   });
 
   /* ------------------------------------------------------------ API reference drawer */
@@ -3997,6 +4088,7 @@ int main() {
   };
 
   function runProgram() {
+    if (expanded() === 'code') setExpand(null);     // show the robot when the program starts
     if (run && !run.ended) run.halt('Stopped', 'stopped');
     editor.unmark('errline'); editor.unmark('execline'); lastExec = 0;
     clearConsole();
@@ -4433,6 +4525,7 @@ int main() {
       log('Downloaded main.cpp. In VEXcode IQ, paste it over the code in your project.', 'info');
     } catch (e) { log('Your browser blocked the download. Select all the code (Ctrl+A), copy it, and paste it into VEXcode instead.', 'warn'); }
   });
+  document.querySelectorAll('.menuBody .mini').forEach((b) => b.addEventListener('click', () => { const m = b.closest('details'); if (m) m.open = false; }));
   $('#openBtn').addEventListener('click', () => $('#openFile').click());
   $('#openFile').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
