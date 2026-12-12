@@ -63,7 +63,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 <header class="hero"><div class="wrap">
   <div>
     <h1>Write real robot C++ in your browser and watch it drive.</h1>
-    <p>IQ Code Lab runs VEXcode IQ (2nd gen) style C++ on a simulated robot, field and Brain screen. Test drivetrain moves, sensors and Touch LED logic, then take on eight challenges that check your robot automatically.</p>
+    <p>IQ Code Lab runs VEXcode IQ (2nd gen) style C++ on a simulated robot, field and Brain screen. Test drivetrain moves, sensors and Touch LED logic, then take on ten challenges that check your robot automatically, from driving a square to following a line.</p>
     <div class="cta"><a class="btn go" href="app.html">Open the simulator</a><a class="btn" href="#features">See what it supports</a></div>
     <div class="free">Free · no install · no account · your code stays in your browser</div>
   </div>
@@ -102,9 +102,9 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
   <p class="lead">Built around the commands students actually use in VEXcode IQ C++, so code moves between the simulator and the robot without rewrites.</p>
   <div class="grid">
     <div class="f"><i style="background:#3d8bff"></i><h3>A real C++ engine</h3><p>Functions, loops, arrays, <code>switch</code>, <code>printf</code>, <code>std::string</code>, VEXcode's <code>waitUntil</code> and <code>repeat</code> macros, and true integer math (7 / 2 is 3).</p></div>
-    <div class="f"><i style="background:#21c45d"></i><h3>Motors, sensors and the Brain</h3><p><code>driveFor</code>, <code>turnToHeading</code>, <code>spinFor</code>, a 160 × 108 Brain screen, and a Touch LED, Bumper and Distance Sensor you can tap, hold and test.</p></div>
-    <div class="f"><i style="background:#e5484d"></i><h3>A field to drive on</h3><p>A 6 × 8 ft field with blocks you can push and barriers to avoid. Drive by code, or with the IQ Controller on your keyboard or a gamepad.</p></div>
-    <div class="f"><i style="background:#ffcb6b"></i><h3>Challenges that check themselves</h3><p>Eight missions from “drive exactly 1 metre” to a maze. The simulator watches your robot and tells you the moment you succeed.</p></div>
+    <div class="f"><i style="background:#21c45d"></i><h3>Motors, sensors and the Brain</h3><p><code>driveFor</code>, <code>turnToHeading</code>, <code>spinFor</code>, a 160 × 108 Brain screen, a Touch LED and Bumper you can tap and hold, plus Distance and Optical Sensors.</p></div>
+    <div class="f"><i style="background:#e5484d"></i><h3>A field to drive on</h3><p>A 6 × 8 ft field with blocks to push, barriers to avoid and tape lines to follow. Drive by code, or with the IQ Controller on your keyboard or a gamepad.</p></div>
+    <div class="f"><i style="background:#ffcb6b"></i><h3>Challenges that check themselves</h3><p>Ten missions from “drive exactly 1 metre” to line following and a maze. The simulator watches your robot and tells you the moment you succeed.</p></div>
     <div class="f"><i style="background:#18c8b0"></i><h3>Errors that teach</h3><p>“No member named 'spinn' in motor, did you mean 'spin'?” Messages point to the line, with warnings for classic mistakes like <code>=</code> in an <code>if</code>.</p></div>
     <div class="f"><i style="background:#a06bff"></i><h3>Share and save</h3><p>Copy a link that opens your exact code, download <code>main.cpp</code>, or open a VEXcode IQ C++ project file.</p></div>
   </div>
@@ -160,7 +160,7 @@ pre .k{color:#c792ea}.code pre .t{color:#ffcb6b}.code pre .n{color:#f78c6c}.code
 <section class="sec chal" id="challenges"><div class="wrap">
   <img src="challenge.webp" width="1122" height="831" loading="lazy" alt="The Slalom challenge: the robot has weaved between three barriers into the green finish zone, and the banner says Challenge complete! Clean run through the slalom!">
   <div>
-    <h2>Eight challenges that grade themselves</h2>
+    <h2>Ten challenges that grade themselves</h2>
     <p class="lead">Pick a mission, write the code, press Run. IQ Code Lab watches the robot and marks the challenge complete, or tells you exactly what went wrong.</p>
     <ul class="clist">
       <li><span>Beginner</span>Drive exactly 1 metre</li>
@@ -169,6 +169,8 @@ pre .k{color:#c792ea}.code pre .t{color:#ffcb6b}.code pre .n{color:#f78c6c}.code
       <li><span>Intermediate</span>Stop before the wall</li>
       <li><span>Intermediate</span>Push the block into the goal</li>
       <li><span>Intermediate</span>Slalom without touching</li>
+      <li><span>Intermediate</span>Stop on the blue line</li>
+      <li><span>Advanced</span>Follow the line for one lap</li>
       <li><span>Advanced</span>Solve the maze</li>
       <li><span>Driver</span>3 blocks in 60 seconds</li>
     </ul>
@@ -184,7 +186,7 @@ pre .k{color:#c792ea}.code pre .t{color:#ffcb6b}.code pre .n{color:#f78c6c}.code
   <ul>
     <li><b>Runs on school devices.</b> Anything with an up-to-date browser, including Chromebooks. Nothing to install.</li>
     <li><b>No student accounts.</b> Code and field layouts are saved only in each student's own browser.</li>
-    <li><b>Challenges that check themselves.</b> Eight missions with automatic grading, so students know right away when they've got it.</li>
+    <li><b>Challenges that check themselves.</b> Ten missions with automatic grading, so students know right away when they've got it.</li>
     <li><b>Share links.</b> Send one link that opens your starter code and challenge for the whole class.</li>
     <li><b>Built-in API reference.</b> A searchable list of supported commands that inserts code with one click.</li>
   </ul>
@@ -203,8 +205,8 @@ pre .k{color:#c792ea}.code pre .t{color:#ffcb6b}.code pre .n{color:#f78c6c}.code
   <div style="margin-top:22px">
     <details><summary>Is it free?</summary><p>Yes. The simulator is free to use for students, classrooms and teams.</p></details>
     <details><summary>Will my code work on a real robot?</summary><p>IQ Code Lab uses the same VEXcode IQ (2nd gen) C++ commands, so code that runs here is written the way the robot expects. The simulated physics are idealized (no wheel slip or battery sag), so always test final runs on the robot.</p></details>
-    <details><summary>Which devices and commands are supported?</summary><p>The Brain and its screen, drivetrain and smartdrive, motors and motor groups, Touch LED, Bumper, Distance Sensor, the built-in inertial sensor, timers, threads, event callbacks and the IQ Controller. Open the API reference inside the simulator for the full list.</p></details>
-    <details><summary>What isn't supported yet?</summary><p>Classes and structs, pointers (other than text strings), <code>std::vector</code>, lambdas, and sensors such as the Optical Sensor. Unsupported code gets a clear error message rather than failing silently.</p></details>
+    <details><summary>Which devices and commands are supported?</summary><p>The Brain and its screen, drivetrain and smartdrive, motors and motor groups, Touch LED, Bumper, Distance Sensor, Optical Sensor, the built-in inertial sensor, timers, threads, event callbacks and the IQ Controller. Open the API reference inside the simulator for the full list.</p></details>
+    <details><summary>What isn't supported yet?</summary><p>Classes and structs, pointers (other than text strings), <code>std::vector</code>, lambdas, and 1st-generation-only devices such as the Color Sensor and Gyro Sensor. Unsupported code gets a clear error message rather than failing silently.</p></details>
     <details><summary>Where is my code saved?</summary><p>In your own browser on your own device. Nothing is uploaded. Clearing your browser data clears your saved code, so use the Save button to keep a copy of important programs.</p></details>
     <details><summary>How do I move code between IQ Code Lab and VEXcode?</summary><p>Use <b>Save</b> to download <code>main.cpp</code>, then paste it into your VEXcode IQ C++ project. To bring code in, use <b>Open</b> on a <code>.cpp</code> file or a VEXcode IQ C++ project file, or simply paste it into the editor.</p></details>
     <details><summary>Is this made by VEX Robotics?</summary><p>No. IQ Code Lab is an independent project and is not affiliated with, endorsed by, or sponsored by VEX Robotics or Innovation First, Inc.</p></details>

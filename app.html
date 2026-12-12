@@ -277,7 +277,9 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
 .meter{height:6px;border-radius:9px;background:#262d37;margin-top:5px;overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6b6b,#f3b73f 40%,#21c45d)}
 #dial{width:58px;height:58px;flex:none}
-.motors{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#optSwatch{width:40px;height:40px;flex:none;border-radius:10px;border:2px solid #3b434f;background:#777570}
+#optSwatch.lit{box-shadow:0 0 0 3px rgba(255,255,255,.18),0 0 18px rgba(255,255,255,.35)}
+.mv{font:600 13.5px/1.45 var(--mono);color:var(--ink);white-space:nowrap}
 .mcard{min-height:0;padding:6px 10px}
 .mcard .v{font-size:14px}
 @media (max-width:760px){.brainRow{grid-template-columns:minmax(0,1fr)}.brain{justify-self:center}}
@@ -328,9 +330,12 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
         <svg id="dial" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="#11151a" stroke="#38414d" stroke-width="2"/><g stroke="#56606d" stroke-width="2"><path d="M30 4v6M30 50v6M4 30h6M50 30h6"/></g><g id="needle"><path d="M30 9 35 31H25z" fill="#ff5a5a"/><path d="M30 51 35 29H25z" fill="#cfd6df"/></g><circle cx="30" cy="30" r="3" fill="#0e1115"/></svg>
         <div class="grow"><h3>Inertial (Brain)</h3><div class="v" id="headV">0.0°</div><div class="s" id="rotV">rotation 0.0°</div></div>
       </div>
-      <div class="motors">
-        <div class="card mcard"><div class="grow"><h3>Left motor<span class="port" id="pLeftMotor">P1</span></h3><div class="v" id="mL">0 rpm · 0°</div></div></div>
-        <div class="card mcard"><div class="grow"><h3>Right motor<span class="port" id="pRightMotor">P6</span></h3><div class="v" id="mR">0 rpm · 0°</div></div></div>
+      <div class="card">
+        <span id="optSwatch" aria-hidden="true"></span>
+        <div class="grow"><h3>Optical<span class="port" id="pOptical">P3</span></h3><div class="v" id="optV">—</div><div class="s" id="optS">looks down at the floor</div></div>
+      </div>
+      <div class="card">
+        <div class="grow"><h3>Drive motors<span class="port" id="pLeftMotor">P1</span><span class="port" id="pRightMotor">P6</span></h3><div class="mv" id="mL">L 0 rpm · 0°</div><div class="mv" id="mR">R 0 rpm · 0°</div></div>
       </div>
     </div>
     <div class="pad" id="pad" role="tabpanel" hidden>
@@ -532,8 +537,9 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
     touchled: { kind: 'touchled', label: 'Touch LED' },
     distance: { kind: 'distance', label: 'Distance Sensor' },
     bumper: { kind: 'bumper', label: 'Bumper Switch' },
+    optical: { kind: 'optical', label: 'Optical Sensor' },
   };
-  const KIND_LABEL = { motor: 'motor', touchled: 'Touch LED', distance: 'Distance Sensor', bumper: 'Bumper Switch' };
+  const KIND_LABEL = { motor: 'motor', touchled: 'Touch LED', distance: 'Distance Sensor', bumper: 'Bumper Switch', optical: 'Optical Sensor' };
 
   /* =================================================================== Sim */
   // Oriented boxes: {x, y, w, h, rot}  (w along local x = "right", h along local y; rot clockwise degrees)
@@ -577,19 +583,54 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
   }
   const BLOCK = 100;   // pushable block size (mm)
 
+  // floor tape colours as the Optical Sensor sees them (r, g, b in 0..1); grey tiles are FLOOR
+  const TAPE = { black: [0.06, 0.06, 0.06], white: [0.92, 0.92, 0.92], blue: [0.10, 0.22, 0.65], red: [0.70, 0.10, 0.10], green: [0.12, 0.55, 0.18], yellow: [0.88, 0.78, 0.12] };
+  const FLOOR = [0.47, 0.46, 0.44];
+  const OPT_FWD = ROBOT_LEN / 2 - 30;   // Optical Sensor: 30 mm behind the front edge, facing the floor
+  const SPOT_R = 12;                    // radius of the spot it sees (mm)
+  function segDist(px, py, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+    let t = L2 ? ((px - a[0]) * dx + (py - a[1]) * dy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (a[0] + dx * t), py - (a[1] + dy * t));
+  }
+  function hsv(r, g, b) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0;
+    if (d > 1e-9) {
+      if (mx === r) h = 60 * (((g - b) / d) % 6);
+      else if (mx === g) h = 60 * ((b - r) / d + 2);
+      else h = 60 * ((r - g) / d + 4);
+    }
+    return { h: (h + 360) % 360, s: mx ? d / mx : 0, v: mx };
+  }
+  function classify(h, s, v) {
+    if (s < 0.25) return v < 0.3 ? 'black' : 'white';
+    if (h < 15 || h >= 345) return 'red';
+    if (h < 40) return 'orange';
+    if (h < 70) return 'yellow';
+    if (h < 160) return 'green';
+    if (h < 195) return 'cyan';
+    if (h < 260) return 'blue';
+    if (h < 300) return 'purple';
+    return 'violet';
+  }
+
   const CTRL_BUTTONS = ['EUp', 'EDown', 'FUp', 'FDown', 'LUp', 'LDown', 'RUp', 'RDown', 'L3', 'R3'];
 
   class Sim {
     constructor() {
       this.FW = FIELD_W; this.FH = FIELD_H;
       this.ROBOT_LEN = ROBOT_LEN; this.ROBOT_WID = ROBOT_WID;
-      this.ports = { 1: 'leftMotor', 6: 'rightMotor', 2: 'touchled', 7: 'distance', 8: 'bumper' };
+      this.ports = { 1: 'leftMotor', 6: 'rightMotor', 2: 'touchled', 3: 'optical', 7: 'distance', 8: 'bumper' };
       this.input = { touch: false, bumperBtn: false, btnCheck: false, btnLeft: false, btnRight: false };
       this.ctrl = { A: 0, B: 0, C: 0, D: 0 };
       CTRL_BUTTONS.forEach((b) => { this.input['ctrl' + b] = false; });
       this.geom = { travel: 200, track: 176, ratio: 1 };
       this.start = { x: this.FW / 2, y: this.FH / 2, rot: 0 };
       this.objects = [];
+      this.lines = [];
+      this.opticalNear = false;
       this.barrierHits = 0;
       this.run = null;
       this.t = now();
@@ -609,6 +650,37 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
         b.rot = b.rot || 0;
         return b;
       });
+    }
+    setLines(list) {
+      this.lines = (list || []).map((l) => ({ color: TAPE[l.color] ? l.color : 'black', w: l.w || 25, closed: !!l.closed, pts: l.pts.map((p) => [p[0], p[1]]) }));
+    }
+    // distance from a point to the centre of the nearest tape line
+    lineDist(x, y) {
+      let d = Infinity;
+      for (const l of this.lines) {
+        const n = l.pts.length;
+        for (let i = 0; i < n - 1 + (l.closed ? 1 : 0); i++) d = Math.min(d, segDist(x, y, l.pts[i], l.pts[(i + 1) % n]));
+      }
+      return d;
+    }
+    floorRGB(x, y) {
+      for (let k = this.lines.length - 1; k >= 0; k--) {
+        const l = this.lines[k], n = l.pts.length;
+        for (let i = 0; i < n - 1 + (l.closed ? 1 : 0); i++) if (segDist(x, y, l.pts[i], l.pts[(i + 1) % n]) <= l.w / 2) return TAPE[l.color];
+      }
+      return FLOOR;
+    }
+    opticalPos() { const a = rad(this.rot); return [this.x + Math.sin(a) * OPT_FWD, this.y - Math.cos(a) * OPT_FWD]; }
+    opticalRead() {
+      const [cx, cy] = this.opticalPos();
+      let r = 0, g = 0, b = 0, n = 0;
+      const pts = [[0, 0]];
+      for (let k = 0; k < 8; k++) pts.push([Math.cos(k * Math.PI / 4) * SPOT_R * 0.75, Math.sin(k * Math.PI / 4) * SPOT_R * 0.75]);
+      for (let k = 0; k < 8; k++) pts.push([Math.cos((k + 0.5) * Math.PI / 4) * SPOT_R * 0.35, Math.sin((k + 0.5) * Math.PI / 4) * SPOT_R * 0.35]);
+      for (const [dx, dy] of pts) { const c = this.floorRGB(cx + dx, cy + dy); r += c[0]; g += c[1]; b += c[2]; n++; }
+      r /= n; g /= n; b /= n;
+      const q = hsv(r, g, b);
+      return { r, g, b, hue: q.h, sat: q.s, bright: q.v * 100, colorName: classify(q.h, q.s, q.v) };
     }
     get heading() { return mod360(this.rot); }
     portOf(hw) { for (const p in this.ports) if (this.ports[p] === hw) return Number(p); return null; }
@@ -648,6 +720,8 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
       }
       this.gyroRate = wdeg; this.speed = v;
       this.collide();
+      const near = this.raycast().d < 50;
+      if (near !== this.opticalNear) { this.opticalNear = near; if (this.run) this.run.dispatch('optical', near ? 'detected' : 'lost'); }
       const last = this.trail[this.trail.length - 1];
       if (!last || Math.hypot(this.x - last[0], this.y - last[1]) > 15) {
         this.trail.push([this.x, this.y]);
@@ -1025,6 +1099,31 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
     installed() { return !!this.hw; }
   }
 
+  class OpticalSensor {
+    constructor(run, name, port) { this.run = run; this.sim = run.sim; this.name = name; this.port = port; this.hw = null; this.light = false; this.power = 50; this.integ = 20; }
+    _r() { this.sim.sync(); this.run.checkHw(this); return this.hw ? this.sim.opticalRead() : null; }
+    hue() { const r = this._r(); return r ? r.hue : 0; }
+    brightness(raw) { const r = this._r(); if (!r) return 0; return raw ? Math.round(r.bright * 10.23) : r.bright; }
+    color() { const r = this._r(); return r ? COLORS[r.colorName] : COLORS.black; }
+    isNearObject() { this.sim.sync(); this.run.checkHw(this); return !!(this.hw && this.sim.opticalNear); }
+    setLight(state) { this.light = state === 'on' || state === true; this.run.ui.opticalLight && this.run.ui.opticalLight(this.light, this.power); }
+    setLightPower(v) { this.power = clamp(Number(v) || 0, 0, 100); if (this.power > 0) this.light = true; this.run.ui.opticalLight && this.run.ui.opticalLight(this.light, this.power); }
+    integrationTime(v) { if (v === undefined) return this.integ; this.integ = clamp(Number(v) || 20, 5, 700); return this.integ; }
+    getRgb() { const r = this._r() || { r: 0, g: 0, b: 0, bright: 0 }; return { red: r.r * 255, green: r.g * 255, blue: r.b * 255, brightness: r.bright }; }
+    rgb() { return this.getRgb(); }
+    objectDetectThreshold() { return 0; }
+    gestureEnable() { } gestureDisable() { }
+    getGesture() { return { type: 'none', count: 0 }; }
+    objectDetected(cb) { this.run.on(this, 'detected', cb, this.name + '.objectDetected'); }
+    objectLost(cb) { this.run.on(this, 'lost', cb, this.name + '.objectLost'); }
+    gestureUp(cb) { this.run.on(this, 'gesture', cb, this.name + '.gestureUp'); }
+    gestureDown(cb) { this.run.on(this, 'gesture', cb, this.name + '.gestureDown'); }
+    gestureLeft(cb) { this.run.on(this, 'gesture', cb, this.name + '.gestureLeft'); }
+    gestureRight(cb) { this.run.on(this, 'gesture', cb, this.name + '.gestureRight'); }
+    timestamp() { return Math.floor(now()) >>> 0; }
+    installed() { return !!this.hw; }
+  }
+
   class Inertial {
     constructor(run, name, port) {
       this.run = run; this.sim = run.sim; this.name = name; this.port = port; this.builtin = port === undefined;
@@ -1297,6 +1396,7 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
         case 'touchled': { const d = new TouchLed(this, name, a[0]); this.claim(d, a[0], 'touchled', line); if (d.hw) this.ui.led(null, 100); return d; }
         case 'bumper': { const d = new Bumper(this, name, a[0]); this.claim(d, a[0], 'bumper', line); return d; }
         case 'distance': { const d = new DistanceSensor(this, name, a[0]); this.claim(d, a[0], 'distance', line); return d; }
+        case 'optical': { const d = new OpticalSensor(this, name, a[0]); this.claim(d, a[0], 'optical', line); if (d.hw) this.ui.opticalLight && this.ui.opticalLight(false, 50); return d; }
         case 'inertial': { const g = new Inertial(this, name, a[0]); if (!this.inertial) this.inertial = g; return g; }
         case 'timer': return new VTimer(this);
         case 'controller': return new Controller(this, name);
@@ -1534,6 +1634,14 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
       },
       touchled: { methods: { pressing: 'bool', pressed: 'void', released: 'void', on: 'void', off: 'void', setColor: 'void', setBrightness: 'void', setFade: 'void', setBlink: 'void', installed: 'bool' } },
       bumper: { methods: { pressing: 'bool', pressed: 'void', released: 'void', installed: 'bool' } },
+      optical: {
+        methods: {
+          hue: 'double', brightness: 'double', color: 'color', isNearObject: 'bool', setLight: 'void', setLightPower: 'void',
+          integrationTime: 'double', getRgb: 'unknown', rgb: 'unknown', objectDetectThreshold: 'int', gestureEnable: 'void',
+          gestureDisable: 'void', getGesture: 'unknown', objectDetected: 'void', objectLost: 'void', gestureUp: 'void',
+          gestureDown: 'void', gestureLeft: 'void', gestureRight: 'void', timestamp: 'int', installed: 'bool',
+        },
+      },
       distance: { methods: { objectDistance: 'double', objectDetected: 'bool', isObjectDetected: 'bool', objectSize: 'enum', objectVelocity: 'double', installed: 'bool' } },
       inertial: {
         methods: {
@@ -1549,7 +1657,7 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
       axis: { methods: { position: 'int', value: 'int', changed: 'void' } },
       button: { methods: { pressing: 'bool', pressed: 'void', released: 'void' } },
     },
-    ctors: ['brain', 'motor', 'motor_group', 'drivetrain', 'smartdrive', 'touchled', 'bumper', 'distance', 'inertial', 'timer', 'thread', 'task', 'controller'],
+    ctors: ['brain', 'motor', 'motor_group', 'drivetrain', 'smartdrive', 'touchled', 'bumper', 'distance', 'optical', 'inertial', 'timer', 'thread', 'task', 'controller'],
     functions: {
       wait: 'void', printf: T('int'), puts: T('int'), to_string: T('string'), stoi: T('int'), stod: T('double'),
       abs: 'arg0', pow: 'double', atan2: 'double', hypot: 'double', fmod: 'double', fmin: 'double', fmax: 'double',
@@ -1582,7 +1690,7 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
   DESC.namespaces.color = {}; DESC.namespaces.colorType = { none: 'color' };
   Object.keys(COLORS).forEach((k) => { DESC.namespaces.color[k] = 'color'; DESC.namespaces.colorType[k] = 'color'; });
 
-  root.VexRuntime = { sat, rayObb, BLOCK, CTRL_BUTTONS, Sim, Run, buildApi, DESC, HW, STOP, StopSignal, VexError, cfmt, fmtG, COLORS, FIELD_W, FIELD_H, MAX_RPM, DIST_MAX, DIST_NONE };
+  root.VexRuntime = { TAPE, FLOOR, sat, rayObb, BLOCK, CTRL_BUTTONS, Sim, Run, buildApi, DESC, HW, STOP, StopSignal, VexError, cfmt, fmtG, COLORS, FIELD_W, FIELD_H, MAX_RPM, DIST_MAX, DIST_NONE };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -2140,7 +2248,7 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
       }
       if (type === 'auto') {
         if (!init) throw this.err('\'auto\' variable \'' + name + '\' needs an initializer', nameTok);
-        type = init.t === 'unknown' || init.t === 'func' ? 'double' : init.t;
+        type = init.t === 'func' ? 'double' : init.t;
       }
       if (init) this.checkAssignable(type, init, nameTok);
       if (init && init.t === 'void') throw this.err('cannot initialize \'' + name + '\' with a function that returns void', nameTok);
@@ -2718,6 +2826,7 @@ motor LeftDriveSmart = motor(PORT1, 1, false);
 motor RightDriveSmart = motor(PORT6, 1, true);   // right side is mirrored, so reversed
 smartdrive Drivetrain = smartdrive(LeftDriveSmart, RightDriveSmart, BrainInertial, 200, 173, 76, mm, 1);
 touchled TouchLED2 = touchled(PORT2);
+optical Optical3 = optical(PORT3);
 distance Distance7 = distance(PORT7);
 bumper Bumper8 = bumper(PORT8);
 
@@ -3086,6 +3195,54 @@ int main() {
 `;
 
 
+
+  const LINE = CONFIG + `
+// ----------------------------------------------------------------------------
+//  Line follower (choose "Field: Line track" or the "Follow the line" challenge)
+//  The Optical Sensor looks down at the floor just behind the bumper:
+//    black tape reads about 6% brightness, the grey tiles about 47%.
+//  We follow the EDGE of the line: aim for a reading halfway between the two.
+// ----------------------------------------------------------------------------
+
+const double TARGET = 26;     // halfway between tape (6) and tile (47)
+const double KP = 1.0;        // how hard to steer per % of error
+const int BASE_SPEED = 35;    // percent
+
+int main() {
+  vexcodeInit();
+  Optical3.setLight(ledState::on);
+  TouchLED2.on(green);
+
+  while (true) {
+    double bright = Optical3.brightness();
+    double error = bright - TARGET;      // > 0: over the floor, < 0: over the tape
+    double turn = KP * error;
+
+    LeftDriveSmart.setVelocity(BASE_SPEED + turn, percent);
+    RightDriveSmart.setVelocity(BASE_SPEED - turn, percent);
+    LeftDriveSmart.spin(forward);
+    RightDriveSmart.spin(forward);
+
+    // stop on the blue strip
+    if (Optical3.color() == blue) {
+      LeftDriveSmart.stop();
+      RightDriveSmart.stop();
+      TouchLED2.on(blue);
+      Brain.Screen.newLine();
+      Brain.Screen.print("Found blue!");
+      break;
+    }
+
+    Brain.Screen.setCursor(1, 1);
+    Brain.Screen.print("Bright %5.1f %%  ", bright);
+    Brain.Screen.setCursor(2, 1);
+    Brain.Screen.print("Hue    %5.1f    ", Optical3.hue());
+    wait(10, msec);
+  }
+  return 0;
+}
+`;
+
   const BLANK = CONFIG + `
 // ----------------------------------------------------------------------------
 //  Project:      My program
@@ -3108,6 +3265,7 @@ int main() {
     { id: 'events', title: 'Event callbacks (LED, bumper, Brain button)', code: EVENTS },
     { id: 'driver', title: 'Driver control with the IQ Controller', code: DRIVER },
     { id: 'push', title: 'Find a block with the Distance Sensor and push it', code: PUSH },
+    { id: 'line', title: 'Line follower with the Optical Sensor', code: LINE },
     { id: 'blank', title: 'Blank program (robot setup only)', code: BLANK },
   ];
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3168,6 +3326,15 @@ int main() {
     ['distance', 'objectDistance', 'objectDistance(mm|inches) → double', 'objectDistance(mm)', 'Distance to the nearest wall or object ahead (9999 mm if none within 2000 mm).'],
     ['distance', 'isObjectDetected', 'isObjectDetected() → bool', 'isObjectDetected()', 'True if something is within range.'],
     ['distance', 'objectDetected', 'objectDetected() → bool', 'objectDetected()', 'Same as isObjectDetected().'],
+    // ---- Optical
+    ['optical', 'brightness', 'brightness() → double', 'brightness()', 'How much light bounces back, 0–100%. Black tape is about 6%, the grey tiles about 47%.'],
+    ['optical', 'hue', 'hue() → double', 'hue()', 'Colour angle 0–359.99 (red ≈ 0, yellow ≈ 50, green ≈ 130, blue ≈ 225). Unreliable on grey or black.'],
+    ['optical', 'color', 'color() → color', 'color()', 'Closest colour, e.g. if (Optical3.color() == blue). Grey tiles read as white, dark tape as black.'],
+    ['optical', 'isNearObject', 'isNearObject() → bool', 'isNearObject()', 'True when something is right in front of the robot (within about 5 cm).'],
+    ['optical', 'setLight', 'setLight(ledState::on|off)', 'setLight(ledState::on)', 'Turn the sensor\'s white light on or off.'],
+    ['optical', 'setLightPower', 'setLightPower(power, percent)', 'setLightPower(50, percent)', 'Light power 0–100%.'],
+    ['optical', 'objectDetected', 'objectDetected(callback)', 'objectDetected(onNear)', 'Run a void function when an object comes near.'],
+    ['optical', 'objectLost', 'objectLost(callback)', 'objectLost(onGone)', 'Run a void function when the object goes away.'],
     // ---- Inertial
     ['inertial', 'heading', 'heading(degrees) → double', 'heading(degrees)', 'Heading 0–359.99, clockwise.'],
     ['inertial', 'rotation', 'rotation(degrees) → double', 'rotation(degrees)', 'Total rotation; keeps counting past 360.'],
@@ -3231,11 +3398,11 @@ int main() {
   // the smartdrive uses the same list as drivetrain
   const CLASS_LABEL = {
     drivetrain: 'Drivetrain', motor: 'Motor', touchled: 'Touch LED', bumper: 'Bumper', distance: 'Distance Sensor',
-    inertial: 'Inertial (BrainInertial)', screen: 'Brain.Screen', timer: 'Timers (timer / Brain.Timer)', brainbutton: 'Brain buttons',
+    optical: 'Optical Sensor', inertial: 'Inertial (BrainInertial)', screen: 'Brain.Screen', timer: 'Timers (timer / Brain.Timer)', brainbutton: 'Brain buttons',
     brain: 'Brain', axis: 'Controller axes', button: 'Controller buttons', '': 'Functions & macros',
   };
   const DEFAULT_NAME = {
-    drivetrain: 'Drivetrain', motor: 'LeftDriveSmart', touchled: 'TouchLED2', bumper: 'Bumper8', distance: 'Distance7',
+    drivetrain: 'Drivetrain', motor: 'LeftDriveSmart', touchled: 'TouchLED2', bumper: 'Bumper8', distance: 'Distance7', optical: 'Optical3',
     inertial: 'BrainInertial', screen: 'Brain.Screen', timer: 'Brain.Timer', brainbutton: 'Brain.buttonCheck', brain: 'Brain',
     axis: 'Controller.AxisA', button: 'Controller.ButtonEUp',
   };
@@ -3246,6 +3413,7 @@ int main() {
     ['touchled', 'touchled TouchLED2 = touchled(PORT2);'],
     ['bumper', 'bumper Bumper8 = bumper(PORT8);'],
     ['distance', 'distance Distance7 = distance(PORT7);'],
+    ['optical', 'optical Optical3 = optical(PORT3);'],
     ['inertial', 'inertial BrainInertial = inertial();'],
     ['controller', 'controller Controller = controller();'],
     ['timer', 'timer myTimer;'],
@@ -3398,6 +3566,50 @@ int main() {
     },
   });
 
+
+  // 9 ------------------------------------------------------------------
+  function loop(x0, y0, x1, y1, r) {
+    const pts = [], arc = (cx, cy, a0) => { for (let k = 0; k <= 8; k++) { const a = (a0 + k * 90 / 8) * Math.PI / 180; pts.push([(cx + Math.cos(a) * r) * T, (cy + Math.sin(a) * r) * T]); } };
+    arc(x1 - r, y1 - r, 0); arc(x0 + r, y1 - r, 90); arc(x0 + r, y0 + r, 180); arc(x1 - r, y0 + r, 270);
+    return pts;
+  }
+  const LOOP = { pts: loop(1.5, 1, 6.5, 5, 1), color: 'black', w: 25, closed: true };
+  C.push({
+    id: 'lineLap', title: 'Follow the line for one lap', level: 'Advanced',
+    goal: 'Use the Optical Sensor to follow the black tape all the way round: pass the three blue checkpoints, then return to the green start. Losing the line for more than 1.5 s fails.',
+    hint: 'Load the “Line follower with the Optical Sensor” sample. It steers by how far the brightness is from halfway between tape (6%) and tile (47%).',
+    start: { x: 2.5 * T, y: 5 * T, rot: 90 }, objects: [], lines: [LOOP], sample: 'line',
+    zones: [Z(2.5 * T, 5 * T, 320, 320, 'Start', 'green'), Z(6.5 * T, 3 * T, 320, 320, '1', 'blue'), Z(4 * T, 1 * T, 320, 320, '2', 'blue'), Z(1.5 * T, 3 * T, 320, 320, '3', 'blue')],
+    progress(c) { return 'Checkpoints ' + (c.st.next ? c.st.next - 1 : 0) + ' / 3' + (c.st.offSince ? ' · line lost!' : ''); },
+    check(c) {
+      const st = c.st; st.next = st.next || 1;
+      const [ox, oy] = c.sim.opticalPos();
+      const off = c.sim.lineDist(ox, oy) > 120;
+      if (off) { if (!st.offSince) st.offSince = c.t; if (c.t - st.offSince > 1500) return { fail: true, msg: 'The robot lost the line.' }; } else st.offSince = 0;
+      if (st.next <= 3 && inZ(c.sim.x, c.sim.y, this.zones[st.next])) st.next++;
+      if (st.next === 4 && inZ(c.sim.x, c.sim.y, this.zones[0])) return { ok: true, msg: 'A full lap in ' + (c.t / 1000).toFixed(1) + ' s!' };
+      if (c.t > 120000) return { fail: true, msg: 'Out of time (2 minutes).' };
+      return null;
+    },
+  });
+
+  // 10 -----------------------------------------------------------------
+  const BLUE_Y = 640;
+  C.push({
+    id: 'blueStop', title: 'Stop on the blue line', level: 'Intermediate',
+    goal: 'Drive forward and stop with the Optical Sensor on the blue tape. Don’t measure the distance: let the sensor find it.',
+    hint: 'Drivetrain.drive(forward); then waitUntil(Optical3.color() == blue); then Drivetrain.stop();',
+    start: { x: CX, y: FH - 250, rot: 0 }, objects: [], zones: [],
+    lines: [{ pts: [[CX - 600, BLUE_Y], [CX + 600, BLUE_Y]], color: 'blue', w: 60 }],
+    progress(c) { const [, oy] = c.sim.opticalPos(); return 'Sensor is ' + mm(Math.max(0, oy - BLUE_Y)) + ' from the blue tape · reading ' + c.sim.opticalRead().colorName; },
+    check(c) {
+      const [, oy] = c.sim.opticalPos();
+      if (oy < BLUE_Y - 150) return { fail: true, msg: 'The robot drove past the blue tape.' };
+      if (c.stopped && c.sim.opticalRead().colorName === 'blue') return { ok: true, msg: 'Stopped right on the blue tape.' };
+      return null;
+    },
+  });
+
   root.VexChallenges = { list: C, inZone: inZ };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -3428,6 +3640,9 @@ int main() {
   if (savedPorts && typeof savedPorts === 'object') {
     const clean = {};
     for (const p in savedPorts) if (HW[savedPorts[p]] && +p >= 1 && +p <= 12) clean[p] = savedPorts[p];
+    // v4 added the Optical Sensor: plug it into port 3 for people with an older saved setup
+    if (!Object.values(clean).includes('optical') && !clean[3] && !store.get('opticalMigrated', false)) clean[3] = 'optical';
+    store.set('opticalMigrated', true);
     sim.ports = clean;
   }
   let run = null;
@@ -3435,12 +3650,21 @@ int main() {
   /* ------------------------------------------------------------ field layouts */
   const CX = sim.FW / 2, CY = sim.FH / 2, T = 304.8;
   const B = (x, y, color) => ({ type: 'block', x, y, color });
+  // a rounded-rectangle loop of tape (tile units), as a list of points
+  function loopPts(x0, y0, x1, y1, r) {
+    const pts = [], arc = (cx, cy, a0) => { for (let k = 0; k <= 8; k++) { const a = (a0 + k * 90 / 8) * Math.PI / 180; pts.push([(cx + Math.cos(a) * r) * T, (cy + Math.sin(a) * r) * T]); } };
+    arc(x1 - r, y1 - r, 0); arc(x0 + r, y1 - r, 90); arc(x0 + r, y0 + r, 180); arc(x1 - r, y0 + r, 270);
+    return pts;
+  }
+  window.__loopPts = loopPts;
   const W = (x, y, w, h, rot) => ({ type: 'barrier', x, y, w, h, rot: rot || 0 });
   const CENTER = { x: CX, y: CY, rot: 0 };
   const PRESETS = {
     starter: { title: 'Starter: a few blocks + barriers', start: CENTER, objects: [
       W(CX, 264, 600, 40), W(300, CY, 40, 500), B(CX + 620, CY, 'red'), B(CX - 500, CY + 300, 'blue'), B(CX - 650, CY - 300, 'green'), B(CX + 350, CY + 560, 'yellow')] },
     empty: { title: 'Empty field', start: CENTER, objects: [] },
+    lines: { title: 'Line track (tape)', start: { x: 2.5 * T, y: 5 * T, rot: 90 }, objects: [],
+      lines: [{ pts: loopPts(1.5, 1, 6.5, 5, 1), color: 'black', w: 25, closed: true }, { pts: [[3.5 * T, 0.55 * T], [3.5 * T, 1.45 * T]], color: 'blue', w: 60 }] },
     blocks: { title: 'Ring of 10 blocks', start: CENTER, objects: Array.from({ length: 10 }, (_, i) => {
       const a = i / 10 * Math.PI * 2;
       return B(CX + Math.cos(a) * 640, CY + Math.sin(a) * 560, ['red', 'blue', 'green', 'yellow'][i % 4]);
@@ -3455,13 +3679,14 @@ int main() {
   function loadLayout() {
     const l = store.get('layout', null);
     if (l && Array.isArray(l.objects) && l.start && isFinite(l.start.x)) return l;
-    return { preset: 'starter', start: clone(PRESETS.starter.start), objects: clone(PRESETS.starter.objects) };
+    return { preset: 'starter', start: clone(PRESETS.starter.start), objects: clone(PRESETS.starter.objects), lines: [] };
   }
   let layout = loadLayout();
   function saveLayout() { store.set('layout', layout); }
   function applyLayout() {
     sim.start = clone(layout.start);
     sim.setObjects(clone(layout.objects));
+    sim.setLines(clone(layout.lines || []));
     sim.resetPose();
     sim.sync();
     sel = -1; updateObjButtons();
@@ -3477,7 +3702,7 @@ int main() {
   }
 
   /* ------------------------------------------------------------ editor */
-  const DEVICE_CLASSES = ['brain', 'motor', 'motor_group', 'drivetrain', 'smartdrive', 'touchled', 'bumper', 'distance', 'inertial', 'timer', 'thread', 'task', 'controller'];
+  const DEVICE_CLASSES = ['brain', 'motor', 'motor_group', 'drivetrain', 'smartdrive', 'touchled', 'bumper', 'distance', 'optical', 'inertial', 'timer', 'thread', 'task', 'controller'];
   const VEX_TYPES = new RegExp('^(?:' + DEVICE_CLASSES.join('|') + '|vex)\\b');
   const VEX_CONST = /^(?:PORT(?:1[0-2]|[1-9])|forward|reverse|left|right|degrees|turns|percent|rpm|dps|mm|inches|msec|seconds|coast|brake|hold|red|green|blue|yellow|orange|purple|white|black|cyan|violet|xaxis|yaxis|zaxis)\b/;
 
@@ -3749,7 +3974,7 @@ int main() {
     lctx.textAlign = 'left';
   })();
 
-  let ledHex = null, ledBright = 100;
+  let ledHex = null, ledBright = 100, optLight = false;
   function paintLed() {
     const el = $('#led');
     if (!ledHex) { el.style.background = ''; el.style.boxShadow = ''; el.style.opacity = ''; return; }
@@ -3765,6 +3990,7 @@ int main() {
     status: (kind, text) => setStatus(kind, text),
     ended: (r) => { if (r !== run) return; editor.unmark('execline'); lastExec = 0; $('#stop').disabled = true; },
     led: (hex, b) => { ledHex = hex; ledBright = b; paintLed(); },
+    opticalLight: (on) => { optLight = !!on; },
     lcdCtx: () => lctx,
     lcdScale: LCD_S,
     lcdChanged: () => { },
@@ -3792,7 +4018,7 @@ int main() {
     r.warnings.forEach((w) => log('Warning (line ' + w.line + '): ' + w.msg, 'warn', w.line));
     if ($('#resetOnRun').checked) applyLayout();
     sim.sync();
-    ledHex = null; paintLed();
+    ledHex = null; paintLed(); optLight = false;
     run = new Run(sim, ui);
     sim.run = run;
     log('Compiled OK – running.', 'info');
@@ -3936,8 +4162,8 @@ int main() {
   $('#padMsg').addEventListener('click', () => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); editor.blur(); $('#field').focus(); });
 
   /* ------------------------------------------------------------ ports */
-  const HW_SHORT = { leftMotor: 'L Mot', rightMotor: 'R Mot', touchled: 'LED', distance: 'Dist', bumper: 'Bump' };
-  const HW_LONG = { leftMotor: 'Left drive motor', rightMotor: 'Right drive motor', touchled: 'Touch LED', distance: 'Distance Sensor', bumper: 'Bumper Switch' };
+  const HW_SHORT = { leftMotor: 'L Mot', rightMotor: 'R Mot', touchled: 'LED', distance: 'Dist', bumper: 'Bump', optical: 'Optic' };
+  const HW_LONG = { leftMotor: 'Left drive motor', rightMotor: 'Right drive motor', touchled: 'Touch LED', distance: 'Distance Sensor', bumper: 'Bumper Switch', optical: 'Optical Sensor' };
   function renderPorts() {
     const opts = (cur) => '<option value="">—</option>' + Object.keys(HW).map((k) => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + ' title="' + HW_LONG[k] + '">' + HW_SHORT[k] + '</option>').join('');
     let h = '';
@@ -3947,7 +4173,7 @@ int main() {
     }
     $('#ports').innerHTML = h;
     const tag = (id, hw) => { const p = sim.portOf(hw); const el = $(id); el.textContent = p ? 'P' + p : 'unplugged'; el.classList.toggle('off', !p); };
-    tag('#pTouchled', 'touchled'); tag('#pBumper', 'bumper'); tag('#pDistance', 'distance'); tag('#pLeftMotor', 'leftMotor'); tag('#pRightMotor', 'rightMotor');
+    tag('#pTouchled', 'touchled'); tag('#pBumper', 'bumper'); tag('#pOptical', 'optical'); tag('#pDistance', 'distance'); tag('#pLeftMotor', 'leftMotor'); tag('#pRightMotor', 'rightMotor');
   }
   $('#ports').addEventListener('change', (e) => {
     const p = Number(e.target.dataset.port);
@@ -3964,13 +4190,14 @@ int main() {
     catch (e) { log('Cannot match ports – fix this error first: line ' + e.line + ': ' + e.message, 'error', e.line); return; }
     const portNum = (s) => { const m = /^PORT(\d+)$/.exec(s) || /^(\d+)$/.exec(s); return m ? Number(m[1]) : null; };
     const motorPort = {}, groups = {};
-    let led = null, dist = null, bmp = null, L = null, R = null;
+    let led = null, dist = null, bmp = null, opt = null, L = null, R = null;
     for (const d of r.devices) {
       if (d.cls === 'motor') motorPort[d.name] = portNum(d.args[0]);
       if (d.cls === 'motor_group') groups[d.name] = d.args;
       if (d.cls === 'touchled' && led === null) led = portNum(d.args[0]);
       if (d.cls === 'distance' && dist === null) dist = portNum(d.args[0]);
       if (d.cls === 'bumper' && bmp === null) bmp = portNum(d.args[0]);
+      if (d.cls === 'optical' && opt === null) opt = portNum(d.args[0]);
       if ((d.cls === 'drivetrain' || d.cls === 'smartdrive') && L === null) {
         const pick = (n) => motorPort[n] !== undefined ? motorPort[n] : groups[n] ? motorPort[groups[n][0]] : null;
         L = pick(d.args[0]); R = pick(d.args[1]);
@@ -3979,7 +4206,7 @@ int main() {
     if (L === null) for (const n in motorPort) { if (L === null && /left/i.test(n)) L = motorPort[n]; if (R === null && /right/i.test(n)) R = motorPort[n]; }
     const next = {};
     const put = (p, hw) => { if (p >= 1 && p <= 12 && !next[p]) next[p] = hw; };
-    put(L, 'leftMotor'); put(R, 'rightMotor'); put(led, 'touchled'); put(dist, 'distance'); put(bmp, 'bumper');
+    put(L, 'leftMotor'); put(R, 'rightMotor'); put(led, 'touchled'); put(dist, 'distance'); put(bmp, 'bumper'); put(opt, 'optical');
     sim.ports = next; store.set('ports', next); renderPorts();
     const desc = Object.keys(next).sort((a, b) => a - b).map((p) => 'port ' + p + ' ' + HW_LONG[next[p]]).join(', ');
     log('Ports matched to your code: ' + (desc || 'no devices with PORT numbers found') + '.', 'info');
@@ -3999,7 +4226,7 @@ int main() {
     if (!p) return;
     stopProgram();
     if (challenge) { challenge = null; chState = null; renderChallenge(); }
-    layout = { preset: presetSel.value, start: clone(p.start), objects: clone(p.objects) };
+    layout = { preset: presetSel.value, start: clone(p.start), objects: clone(p.objects), lines: clone(p.lines || []) };
     saveLayout(); applyLayout();
     if (idle()) setStatus('', 'Ready');
   });
@@ -4071,7 +4298,7 @@ int main() {
     if (!c) return;
     stopProgram();
     challenge = c; chState = null;
-    layout = { preset: 'challenge:' + c.id, start: clone(c.start), objects: clone(c.objects) };
+    layout = { preset: 'challenge:' + c.id, start: clone(c.start), objects: clone(c.objects), lines: clone(c.lines || []) };
     saveLayout(); applyLayout(); renderPresets(); renderChallenge();
     if (idle()) setStatus('', 'Ready');
     log('Challenge: ' + c.title + ' – ' + c.goal, 'info');
@@ -4079,7 +4306,7 @@ int main() {
   function exitChallenge() {
     stopProgram();
     challenge = null; chState = null;
-    layout = { preset: 'starter', start: clone(PRESETS.starter.start), objects: clone(PRESETS.starter.objects) };
+    layout = { preset: 'starter', start: clone(PRESETS.starter.start), objects: clone(PRESETS.starter.objects), lines: [] };
     saveLayout(); applyLayout(); renderPresets(); renderChallenge();
   }
   function setChStatus(text, kind) { const el = $('#chStatus'); setText(el, text); el.className = 'chStatus ' + (kind || ''); }
@@ -4144,6 +4371,18 @@ int main() {
       return;
     }
     if (challenge.progress && (frame & 7) === 0) setChStatus('Running · ' + challenge.progress(ctx), '');
+  }
+  const TAPE_CSS = { black: '#16181b', white: '#f6f7f8', blue: '#2f6bff', red: '#e5302f', green: '#1fae4a', yellow: '#f2c230' };
+  function drawTape(c) {
+    if (!sim.lines.length) return;
+    c.lineJoin = 'round'; c.lineCap = 'butt';
+    for (const l of sim.lines) {
+      c.strokeStyle = TAPE_CSS[l.color] || '#16181b'; c.lineWidth = l.w;
+      c.beginPath(); c.moveTo(l.pts[0][0], l.pts[0][1]);
+      for (let i = 1; i < l.pts.length; i++) c.lineTo(l.pts[i][0], l.pts[i][1]);
+      if (l.closed) c.closePath();
+      c.stroke();
+    }
   }
   function drawZones(c) {
     if (!challenge) return;
@@ -4297,6 +4536,7 @@ int main() {
     c.strokeStyle = 'rgba(61,139,255,.5)'; c.lineWidth = 6;
     c.beginPath(); c.arc(sim.start.x, sim.start.y, 60, 0, 6.283); c.stroke();
     c.beginPath(); c.moveTo(sim.start.x, sim.start.y); c.lineTo(sim.start.x + Math.sin(rad(sim.start.rot)) * 60, sim.start.y - Math.cos(rad(sim.start.rot)) * 60); c.stroke();
+    drawTape(c);
     drawZones(c);
     if ($('#showTrail').checked && sim.trail.length > 1) {
       c.strokeStyle = 'rgba(31,111,255,.75)'; c.lineWidth = 9; c.lineJoin = 'round'; c.lineCap = 'round';
@@ -4351,6 +4591,12 @@ int main() {
     else { c.fillStyle = '#2f6bff'; c.beginPath(); c.moveTo(0, -L / 2 + 34); c.lineTo(-16, -L / 2 + 58); c.lineTo(16, -L / 2 + 58); c.closePath(); c.fill(); }
     if (sim.portOf('bumper')) { c.fillStyle = sim.bumperState ? '#ff4b4b' : '#e1e6ec'; c.strokeStyle = '#59636f'; c.lineWidth = 4; roundRect(c, -Wd / 2 + 18, -L / 2 - 16, Wd - 36, 16, 6); c.fill(); c.stroke(); }
     c.restore();
+    if (sim.portOf('optical')) {
+      const [ox, oy] = sim.opticalPos();
+      if (optLight) { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(ox, oy, 26, 0, 6.283); c.fill(); }
+      c.fillStyle = '#7b3fe4'; c.strokeStyle = '#2a1a4d'; c.lineWidth = 4;
+      c.beginPath(); c.arc(ox, oy, 13, 0, 6.283); c.fill(); c.stroke();
+    }
     const a = rad(sim.rot), kx = sim.x + Math.sin(a) * (L / 2 + 70), ky = sim.y - Math.cos(a) * (L / 2 + 70);
     c.strokeStyle = 'rgba(61,139,255,.6)'; c.lineWidth = 5;
     c.beginPath(); c.moveTo(sim.x + Math.sin(a) * (L / 2 + 16), sim.y - Math.cos(a) * (L / 2 + 16)); c.lineTo(kx, ky); c.stroke();
@@ -4444,12 +4690,19 @@ int main() {
     setText($('#bumpS'), sim.bumperWall ? 'touching something' : sim.input.bumperBtn ? 'held by you' : 'hold the button, or hit something');
     $('#bumpBtn').classList.toggle('on', sim.bumperState);
     if (ledDownAt) setText($('#ledTime'), ((performance.now() - ledDownAt) / 1000).toFixed(2) + ' s');
-    const mt = (hw) => {
+    const mt = (hw, s) => {
       const m = run ? run.hwMotor(hw) : null;
-      if (!m) return sim.portOf(hw) ? '0 rpm · 0°' : 'unplugged';
-      return (m.rate / 6).toFixed(0) + ' rpm · ' + m.pos.toFixed(0) + '°';
+      if (!m) return s + ' ' + (sim.portOf(hw) ? '0 rpm · 0°' : 'unplugged');
+      return s + ' ' + (m.rate / 6).toFixed(0) + ' rpm · ' + m.pos.toFixed(0) + '°';
     };
-    setText($('#mL'), mt('leftMotor')); setText($('#mR'), mt('rightMotor'));
+    setText($('#mL'), mt('leftMotor', 'L')); setText($('#mR'), mt('rightMotor', 'R'));
+    if (sim.portOf('optical')) {
+      const o = sim.opticalRead();
+      setText($('#optV'), o.bright.toFixed(0) + '% · ' + o.colorName);
+      setText($('#optS'), 'hue ' + o.hue.toFixed(0) + '° · ' + (sim.opticalNear ? 'object near' : 'floor below'));
+      $('#optSwatch').style.background = 'rgb(' + Math.round(o.r * 255) + ',' + Math.round(o.g * 255) + ',' + Math.round(o.b * 255) + ')';
+      $('#optSwatch').classList.toggle('lit', optLight);
+    } else { setText($('#optV'), '—'); setText($('#optS'), 'not plugged in'); $('#optSwatch').style.background = ''; }
     setText($('#hud'), 'x ' + sim.x.toFixed(0) + ' mm · y ' + (sim.FH - sim.y).toFixed(0) + ' mm · ' + sim.heading.toFixed(1) + '°');
   }
   function loop() {
