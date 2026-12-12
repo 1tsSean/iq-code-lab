@@ -8,7 +8,11 @@
 <meta property="og:title" content="IQ Code Lab – write robot C++ in your browser">
 <meta property="og:description" content="Run VEXcode IQ style C++ on a simulated robot, field and Brain screen. Free, no install.">
 <meta property="og:type" content="website">
-<!--OG-->
+<meta property="og:url" content="https://1tssean.github.io/iq-code-lab/">
+<meta property="og:image" content="https://1tssean.github.io/iq-code-lab/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="750">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect x='1' y='1' width='32' height='32' rx='8' fill='%231f6fff'/%3E%3Crect x='8' y='7' width='18' height='13' rx='2' fill='%230b0f14'/%3E%3Ccircle cx='11' cy='25' r='2.3' fill='%23fff'/%3E%3Ccircle cx='17' cy='25' r='2.3' fill='%2321c45d'/%3E%3Ccircle cx='23' cy='25' r='2.3' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +45,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 </style>
 <nav><div class="wrap">
   <a class="logo" href="./"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="8" fill="#1f6fff"/><rect x="8" y="7" width="18" height="13" rx="2" fill="#0b0f14"/><text x="17" y="16.5" fill="#7cf0a6" font-family="monospace" font-size="7" text-anchor="middle">C++</text><circle cx="11" cy="25" r="2.3" fill="#fff"/><circle cx="17" cy="25" r="2.3" fill="#21c45d"/><circle cx="23" cy="25" r="2.3" fill="#fff"/></svg>IQ Code Lab</a>
-  <div class="links"><a href="#features">Features</a><a href="#teachers">For teachers</a><a href="#faq">FAQ</a></div>
+  <div class="links"><a href="#features">Features</a><a href="#challenges">Challenges</a><a href="#teachers">For teachers</a><a href="#faq">FAQ</a></div>
   <a class="btn go" href="app.html">Open the simulator</a>
 </div></nav>
 
@@ -59,11 +63,11 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 <header class="hero"><div class="wrap">
   <div>
     <h1>Write real robot C++ in your browser and watch it drive.</h1>
-    <p>IQ Code Lab runs VEXcode IQ (2nd gen) style C++ on a simulated robot, field and Brain screen. Test drivetrain moves, sensors and Touch LED logic before you ever touch a robot.</p>
+    <p>IQ Code Lab runs VEXcode IQ (2nd gen) style C++ on a simulated robot, field and Brain screen. Test drivetrain moves, sensors and Touch LED logic, then take on eight challenges that check your robot automatically.</p>
     <div class="cta"><a class="btn go" href="app.html">Open the simulator</a><a class="btn" href="#features">See what it supports</a></div>
     <div class="free">Free · no install · no account · your code stays in your browser</div>
   </div>
-  <div class="shot"><img src="screenshot.webp" width="2160" height="1350" alt="IQ Code Lab: C++ code on the left, a robot driving a square on a top-down field with blocks and barriers, and a Brain screen printing 'Driving a square, Side 2 of 4, Heading 90.0'"></div>
+  <div class="shot"><img src="screenshot.webp" width="2160" height="1350" fetchpriority="high" alt="IQ Code Lab: C++ code on the left, a robot driving a square on a top-down field with blocks and barriers, and a Brain screen printing 'Driving a square, Side 2 of 4, Heading 90.0'"></div>
 </div></header>
 
 <style>
@@ -98,11 +102,11 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
   <p class="lead">Built around the commands students actually use in VEXcode IQ C++, so code moves between the simulator and the robot without rewrites.</p>
   <div class="grid">
     <div class="f"><i style="background:#3d8bff"></i><h3>A real C++ engine</h3><p>Functions, loops, arrays, <code>switch</code>, <code>printf</code>, <code>std::string</code>, VEXcode's <code>waitUntil</code> and <code>repeat</code> macros, and true integer math (7 / 2 is 3).</p></div>
-    <div class="f"><i style="background:#21c45d"></i><h3>Drivetrain and motors</h3><p><code>driveFor</code>, <code>turnFor</code>, <code>turnToHeading</code>, <code>spinFor</code>, velocities and encoders, with accurate distances and headings.</p></div>
-    <div class="f"><i style="background:#ffcb6b"></i><h3>Brain screen and sensors</h3><p>A 160 × 108 Brain screen, Touch LED you can tap or hold, Bumper, Distance Sensor and the built-in inertial sensor.</p></div>
-    <div class="f"><i style="background:#e5484d"></i><h3>A field to play on</h3><p>A 6 × 8 ft field with blocks you can push and barriers to avoid. Drag things around, or load a slalom or maze.</p></div>
-    <div class="f"><i style="background:#a06bff"></i><h3>IQ Controller</h3><p>Drive with <code>Controller.AxisA</code> and friends using the on-screen controller, your keyboard or a USB gamepad.</p></div>
-    <div class="f"><i style="background:#18c8b0"></i><h3>Errors that teach</h3><p>“No member named 'spinn' in motor, did you mean 'spin'?” Messages point to the line, plus warnings for classic mistakes like <code>=</code> in an <code>if</code>.</p></div>
+    <div class="f"><i style="background:#21c45d"></i><h3>Motors, sensors and the Brain</h3><p><code>driveFor</code>, <code>turnToHeading</code>, <code>spinFor</code>, a 160 × 108 Brain screen, and a Touch LED, Bumper and Distance Sensor you can tap, hold and test.</p></div>
+    <div class="f"><i style="background:#e5484d"></i><h3>A field to drive on</h3><p>A 6 × 8 ft field with blocks you can push and barriers to avoid. Drive by code, or with the IQ Controller on your keyboard or a gamepad.</p></div>
+    <div class="f"><i style="background:#ffcb6b"></i><h3>Challenges that check themselves</h3><p>Eight missions from “drive exactly 1 metre” to a maze. The simulator watches your robot and tells you the moment you succeed.</p></div>
+    <div class="f"><i style="background:#18c8b0"></i><h3>Errors that teach</h3><p>“No member named 'spinn' in motor, did you mean 'spin'?” Messages point to the line, with warnings for classic mistakes like <code>=</code> in an <code>if</code>.</p></div>
+    <div class="f"><i style="background:#a06bff"></i><h3>Share and save</h3><p>Copy a link that opens your exact code, download <code>main.cpp</code>, or open a VEXcode IQ C++ project file.</p></div>
   </div>
 </div></section>
 
@@ -143,6 +147,35 @@ pre .k{color:#c792ea}.code pre .t{color:#ffcb6b}.code pre .n{color:#f78c6c}.code
 .teach li b{color:var(--ink)}
 @media (max-width:820px){.teach .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>
+.chal{background:linear-gradient(180deg,#0f1a2b,#0b0e12)}
+.chal .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:44px;align-items:center}
+.chal img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid #2c3542;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.clist{list-style:none;margin:0 0 26px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;font-size:15.5px;color:#c5ceda}
+.clist li{display:flex;gap:9px;align-items:baseline}
+.clist li span{flex:none;font:600 11px/18px Inter,sans-serif;padding:0 7px;border-radius:99px;background:#24324a;color:#9fc2ff}
+@media (max-width:900px){.chal .wrap{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.clist{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec chal" id="challenges"><div class="wrap">
+  <img src="challenge.webp" width="1122" height="831" loading="lazy" alt="The Slalom challenge: the robot has weaved between three barriers into the green finish zone, and the banner says Challenge complete! Clean run through the slalom!">
+  <div>
+    <h2>Eight challenges that grade themselves</h2>
+    <p class="lead">Pick a mission, write the code, press Run. IQ Code Lab watches the robot and marks the challenge complete, or tells you exactly what went wrong.</p>
+    <ul class="clist">
+      <li><span>Beginner</span>Drive exactly 1 metre</li>
+      <li><span>Beginner</span>Drive a square</li>
+      <li><span>Beginner</span>Count Touch LED taps</li>
+      <li><span>Intermediate</span>Stop before the wall</li>
+      <li><span>Intermediate</span>Push the block into the goal</li>
+      <li><span>Intermediate</span>Slalom without touching</li>
+      <li><span>Advanced</span>Solve the maze</li>
+      <li><span>Driver</span>3 blocks in 60 seconds</li>
+    </ul>
+    <a class="btn go" href="app.html">Start a challenge</a>
+  </div>
+</div></section>
+
 <section class="sec teach" id="teachers"><div class="wrap">
   <div>
     <h2>For teachers and team coaches</h2>
@@ -151,7 +184,8 @@ pre .k{color:#c792ea}.code pre .t{color:#ffcb6b}.code pre .n{color:#f78c6c}.code
   <ul>
     <li><b>Runs on school devices.</b> Anything with an up-to-date browser, including Chromebooks. Nothing to install.</li>
     <li><b>No student accounts.</b> Code and field layouts are saved only in each student's own browser.</li>
-    <li><b>Ready-made samples.</b> Driving a square, stopping before a wall, event callbacks, driver control and pushing a block.</li>
+    <li><b>Challenges that check themselves.</b> Eight missions with automatic grading, so students know right away when they've got it.</li>
+    <li><b>Share links.</b> Send one link that opens your starter code and challenge for the whole class.</li>
     <li><b>Built-in API reference.</b> A searchable list of supported commands that inserts code with one click.</li>
   </ul>
 </div></section>
@@ -171,7 +205,8 @@ pre .k{color:#c792ea}.code pre .t{color:#ffcb6b}.code pre .n{color:#f78c6c}.code
     <details><summary>Will my code work on a real robot?</summary><p>IQ Code Lab uses the same VEXcode IQ (2nd gen) C++ commands, so code that runs here is written the way the robot expects. The simulated physics are idealized (no wheel slip or battery sag), so always test final runs on the robot.</p></details>
     <details><summary>Which devices and commands are supported?</summary><p>The Brain and its screen, drivetrain and smartdrive, motors and motor groups, Touch LED, Bumper, Distance Sensor, the built-in inertial sensor, timers, threads, event callbacks and the IQ Controller. Open the API reference inside the simulator for the full list.</p></details>
     <details><summary>What isn't supported yet?</summary><p>Classes and structs, pointers (other than text strings), <code>std::vector</code>, lambdas, and sensors such as the Optical Sensor. Unsupported code gets a clear error message rather than failing silently.</p></details>
-    <details><summary>Where is my code saved?</summary><p>In your own browser on your own device. Nothing is uploaded. Clearing your browser data clears your saved code, so keep important programs in VEXcode too.</p></details>
+    <details><summary>Where is my code saved?</summary><p>In your own browser on your own device. Nothing is uploaded. Clearing your browser data clears your saved code, so use the Save button to keep a copy of important programs.</p></details>
+    <details><summary>How do I move code between IQ Code Lab and VEXcode?</summary><p>Use <b>Save</b> to download <code>main.cpp</code>, then paste it into your VEXcode IQ C++ project. To bring code in, use <b>Open</b> on a <code>.cpp</code> file or a VEXcode IQ C++ project file, or simply paste it into the editor.</p></details>
     <details><summary>Is this made by VEX Robotics?</summary><p>No. IQ Code Lab is an independent project and is not affiliated with, endorsed by, or sponsored by VEX Robotics or Innovation First, Inc.</p></details>
   </div>
 </div></section>

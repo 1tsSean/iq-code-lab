@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta property="og:title" content="IQ Code Lab – C++ robot simulator">
+<meta property="og:description" content="Write VEXcode IQ style C++ and watch a simulated robot drive. Free, in your browser.">
+<meta property="og:image" content="https://1tssean.github.io/iq-code-lab/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IQ Code Lab – C++ robot simulator</title>
 <meta name="claude:search" content="IQ Code Lab, a browser-based C++ robot code simulator that works with VEXcode IQ (2nd gen) style code. Write VEXcode IQ style C++ in a code editor, press Run, and watch a top-down robot drive on a 6 by 8 foot field while a virtual Brain screen shows printed text. Includes clickable Touch LED, bumper, distance sensor and inertial readouts, port configuration, and an error console; similar to VEXcode VR or a robotics IDE.">
@@ -63,9 +67,40 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:10px;
 .ph{display:flex;align-items:center;gap:8px;padding:7px 10px 7px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut);flex-wrap:wrap}
 .ph b{color:var(--ink);font-weight:600;font-size:13px}
 .ph.tools{padding-top:6px;padding-bottom:6px;gap:6px}
+.chBtn{background:#16243a;border-color:#2f5ea8;color:#cfe0ff;font-weight:600}
+.chBtn span{font:600 11px var(--mono);color:#7fd6a0}
+#chBanner{padding:9px 12px;border-bottom:1px solid var(--line);background:#121a26;display:flex;flex-direction:column;gap:4px}
+#chBanner[hidden]{display:none}
+.chTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chTop b{font-size:14px}
+.lvl{font:600 11px/18px Inter,sans-serif;padding:0 7px;border-radius:99px;background:#24324a;color:#9fc2ff}
+.chGoal{font-size:13px;color:#cdd5df;line-height:1.35}
+.chHint{font-size:12.5px;color:#ffd88a;font-family:var(--mono);overflow-wrap:anywhere}
+.chHint[hidden]{display:none}
+.chStatus{font-size:13px;font-weight:600;color:#9fb3c8}
+.chStatus.ok{color:#5be08d}.chStatus.fail{color:#ff8b8b}
+#chPanel{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(940px,94vw);max-height:84vh;background:#121821;border:1px solid #33404f;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+#chScrim{position:fixed;inset:0;z-index:39;background:rgba(4,7,10,.6)}
+#chScrim[hidden]{display:none}
+#chPanel[hidden]{display:none}
+.chPanelHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.chPanelHead b{color:var(--ink);font-size:14px}
+#chList{overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;align-content:start}
+.chCard{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.chCard:hover,.chCard:focus-visible{border-color:#3d6fb8}
+.chCard b{font-size:13.5px;display:flex;gap:6px;align-items:center}
+.chCard .d{font-size:12px;color:var(--mut)}
+.chCard .done{color:#5be08d;font-size:12px;font-weight:600}
 .mini:disabled{opacity:.4;cursor:default}
+.mini[hidden]{display:none}
+.menu{position:relative}
+.menu summary{list-style:none;display:inline-flex;align-items:center;cursor:pointer}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary::after{content:"▾";margin-left:5px;font-size:10px}
+.menuBody{position:absolute;right:0;top:36px;z-index:8;background:#161c25;border:1px solid #33404f;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:9px;min-width:260px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
 .ph .sp{margin-left:auto}
 .sel{height:30px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);padding:0 8px;font-size:13px;max-width:100%}
+#sample{width:170px}#preset{width:200px}
 .mini{height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);font-size:12.5px;font-weight:500}
 .mini:hover{border-color:#3a4350}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);cursor:pointer;user-select:none}
@@ -117,6 +152,10 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
     <span class="sp"></span>
     <select class="sel" id="sample" aria-label="Load a sample program"></select>
     <button class="mini" id="apiBtn" aria-expanded="false" aria-controls="apiDrawer" title="Searchable list of supported commands">API reference</button>
+    <button class="mini" id="openBtn" title="Open a .cpp file or a VEXcode IQ project from your computer">Open</button>
+    <button class="mini" id="saveBtn" title="Download your code as main.cpp">Save</button>
+    <button class="mini" id="shareBtn" title="Copy a link that opens this exact code">Share link</button>
+    <input type="file" id="openFile" accept=".cpp,.h,.hpp,.txt,.iqcpp,.json" hidden>
   </div>
   <div id="editor">
     <aside id="apiDrawer" hidden>
@@ -167,30 +206,45 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
 
 <section class="col" id="right">
 <style>
-#fieldPanel{flex:1 1 auto;min-height:260px}
+#fieldPanel{flex:1 0 auto;min-height:540px}
+#right{overflow-y:auto;scrollbar-gutter:stable}
 #fieldWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;position:relative;background:#12161b}
-#field{display:block;touch-action:none;border-radius:6px}
+#field{display:block;touch-action:none;border-radius:6px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .hud{position:absolute;left:14px;bottom:12px;font:12px/1.4 var(--mono);color:#cdd5df;background:rgba(14,17,21,.78);padding:5px 9px;border-radius:7px;pointer-events:none}
 .hint{position:absolute;right:14px;bottom:12px;font-size:12px;color:#aeb7c3;background:rgba(14,17,21,.78);padding:5px 9px;border-radius:7px;pointer-events:none}
 @media (max-width:620px){.hint{display:none}}
 @media (max-width:980px){#fieldWrap{flex:none;aspect-ratio:2578/1969}#fieldPanel{min-height:0}}
 </style>
 <div class="panel" id="fieldPanel">
-  <div class="ph"><b>Field</b><span>6 ft × 8 ft · top-down</span><span class="sp"></span>
-    <label class="chk"><input type="checkbox" id="resetOnRun" checked>Reset robot on Run</label>
-    <label class="chk"><input type="checkbox" id="showTrail" checked>Trail</label>
-    <label class="chk"><input type="checkbox" id="showRay" checked>Sensor ray</label>
-  </div>
-  <div class="ph tools">
+  <div class="ph tools"><b>Field</b>
+    <button class="mini chBtn" id="chOpen" aria-expanded="false" aria-controls="chPanel">Challenges <span id="chCount"></span></button>
     <select class="sel" id="preset" aria-label="Field layout"></select>
     <button class="mini" id="addBlock" title="Add a pushable block">+ Block</button>
     <button class="mini" id="addBarrier" title="Add a fixed barrier">+ Barrier</button>
-    <button class="mini" id="rotObj" disabled title="Rotate the selected object 45°">Rotate</button>
-    <button class="mini" id="delObj" disabled title="Delete the selected object (Delete key)">Delete</button>
+    <button class="mini" id="rotObj" hidden title="Rotate the selected object 45°">Rotate</button>
+    <button class="mini" id="delObj" hidden title="Delete the selected object (Delete key)">Delete</button>
     <span class="sp"></span>
-    <button class="mini" id="centerRobot" title="Put the start position back in the middle">Center robot</button>
+    <details class="menu"><summary class="mini">Options</summary>
+      <div class="menuBody">
+        <label class="chk"><input type="checkbox" id="resetOnRun" checked>Reset the robot and field on Run</label>
+        <label class="chk"><input type="checkbox" id="showTrail" checked>Show the robot's trail</label>
+        <label class="chk"><input type="checkbox" id="showRay" checked>Show the Distance Sensor ray</label>
+        <button class="mini" id="centerRobot" title="Put the start position back in the middle">Move start to the centre</button>
+      </div>
+    </details>
+  </div>
+  <div id="chBanner" hidden aria-live="polite">
+    <div class="chTop"><b id="chTitle"></b><span class="lvl" id="chLevel"></span><span class="sp"></span><button class="mini" id="chSample" hidden>Load the sample</button><button class="mini" id="chHintBtn" aria-expanded="false">Hint</button><button class="mini" id="chExit">Exit challenge</button></div>
+    <div class="chGoal" id="chGoal"></div>
+    <div class="chHint" id="chHint" hidden></div>
+    <div class="chStatus" id="chStatus">Press Run to start.</div>
   </div>
   <div id="fieldWrap">
+    <div id="chScrim" hidden></div>
+    <div id="chPanel" hidden role="dialog" aria-modal="true" aria-label="Challenges">
+      <div class="chPanelHead"><b>Challenges</b><span>Each one checks your robot automatically. Pick one, write the code, press Run.</span><span class="sp"></span><button class="mini" id="chClose">Close</button></div>
+      <div id="chList"></div>
+    </div>
     <canvas id="field" tabindex="0" aria-label="Top-down VEX IQ field with the simulated robot and field objects"></canvas>
     <div class="hud" id="hud">x 0 · y 0 · 0.0°</div>
     <div class="hint" id="fieldHint">Drag the robot or objects · blue knob or scroll rotates</div>
@@ -202,7 +256,7 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
 .brainRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:10px 12px}
 .brain{background:linear-gradient(#2a3039,#1f242c);border:1px solid #39414c;border-radius:16px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .lcdBezel{background:#08090b;border-radius:6px;padding:6px;border:1px solid #000;box-shadow:inset 0 0 0 1px #262b33}
-#lcd{display:block;width:256px;height:172.8px;image-rendering:auto;background:#000}
+#lcd{display:block;width:232px;height:156.6px;image-rendering:auto;background:#000}
 .bbtns{display:flex;gap:10px;align-items:center}
 .bbtn{width:44px;height:36px;border-radius:9px;border:1px solid #444d59;background:#323a45;display:grid;place-items:center;touch-action:none;user-select:none}
 .bbtn.check{width:52px;background:#2c4a36;border-color:#3f6b4e}
@@ -536,6 +590,7 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
       this.geom = { travel: 200, track: 176, ratio: 1 };
       this.start = { x: this.FW / 2, y: this.FH / 2, rot: 0 };
       this.objects = [];
+      this.barrierHits = 0;
       this.run = null;
       this.t = now();
       this.lastSync = this.t;
@@ -650,7 +705,7 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
             o.x -= r.mx; o.y -= r.my;
             const [cx, cy] = this.settleBlock(o);
             this.x += cx; this.y += cy;
-          } else { this.x += r.mx; this.y += r.my; }
+          } else { this.x += r.mx; this.y += r.my; if (r.depth > 0.05) this.barrierHits++; }
         }
         fixRobot();
         if (!moved) break;
@@ -1338,6 +1393,7 @@ li.CodeMirror-hint-active small{color:#cfe0ff}
     }
     halt(text, kind) {
       if (this.ended) return;
+      this.endKind = kind || 'stopped';
       this.sim.sync();
       this.stopped = true; this.ended = true;
       for (const e of this.timeouts) { clearTimeout(e.h); e.rej(STOP); }
@@ -3029,6 +3085,22 @@ int main() {
 }
 `;
 
+
+  const BLANK = CONFIG + `
+// ----------------------------------------------------------------------------
+//  Project:      My program
+//  Description:  Start writing your code inside main().
+// ----------------------------------------------------------------------------
+
+int main() {
+  // Initializing Robot Configuration. DO NOT REMOVE!
+  vexcodeInit();
+
+  // Begin project code
+  
+}
+`;
+
   root.VexSamples = [
     { id: 'main', title: 'Drive square + Touch LED tap/hold timer', code: MAIN },
     { id: 'wall', title: 'Distance Sensor: stop before the wall', code: WALL },
@@ -3036,6 +3108,7 @@ int main() {
     { id: 'events', title: 'Event callbacks (LED, bumper, Brain button)', code: EVENTS },
     { id: 'driver', title: 'Driver control with the IQ Controller', code: DRIVER },
     { id: 'push', title: 'Find a block with the Distance Sensor and push it', code: PUSH },
+    { id: 'blank', title: 'Blank program (robot setup only)', code: BLANK },
   ];
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -3183,6 +3256,153 @@ int main() {
 
 </script>
 <script>
+/* Built-in challenges: field layout + target zones + an automatic checker.
+ * check(ctx) is called every frame while a program runs and once when it ends.
+ * ctx = { sim, t (ms since Run), st (per-run state), stopped (robot still ≥ 0.4 s), lcd (screen text), taps, ended }
+ * It returns null (keep going), { ok: true, msg } or { fail: true, msg }. progress(ctx) gives a short live status. */
+(function (root) {
+  'use strict';
+  const FW = root.VexRuntime.FIELD_W, FH = root.VexRuntime.FIELD_H;
+  const CX = FW / 2, CY = FH / 2, T = 304.8;
+  const B = (x, y, color, tag) => ({ type: 'block', x, y, color, tag });
+  const W = (x, y, w, h) => ({ type: 'barrier', x, y, w, h, rot: 0 });
+  const Z = (x, y, w, h, label, color) => ({ x, y, w, h, label, color: color || 'green' });
+  const inZ = (x, y, z) => Math.abs(x - z.x) <= z.w / 2 && Math.abs(y - z.y) <= z.h / 2;
+  const mm = (v) => Math.round(v) + ' mm';
+
+  const C = [];
+
+  // 1 ------------------------------------------------------------------
+  const D1 = { x: CX, y: FH - 250 - 1000 };
+  C.push({
+    id: 'drive1m', title: 'Drive exactly 1 metre', level: 'Beginner',
+    goal: 'Drive forward 1 metre and stop with the robot’s centre inside the green zone (±60 mm).',
+    hint: 'One line does it: Drivetrain.driveFor(forward, 1000, mm);',
+    start: { x: CX, y: FH - 250, rot: 0 }, objects: [],
+    zones: [Z(D1.x, D1.y, 360, 120, '1 m')],
+    progress: (c) => 'Driven ' + mm(FH - 250 - c.sim.y),
+    check(c) {
+      if (c.stopped && inZ(c.sim.x, c.sim.y, this.zones[0])) return { ok: true, msg: 'Parked ' + mm(FH - 250 - c.sim.y) + ' from the start. Nice driving!' };
+      return null;
+    },
+  });
+
+  // 2 ------------------------------------------------------------------
+  const S = 600, sq = [[CX - S / 2, CY + S / 2], [CX - S / 2, CY - S / 2], [CX + S / 2, CY - S / 2], [CX + S / 2, CY + S / 2]];
+  C.push({
+    id: 'square', title: 'Drive a square', level: 'Beginner',
+    goal: 'Visit the three blue checkpoints (600 mm apart), then park back in the green start zone.',
+    hint: 'Use a for loop that runs 4 times: driveFor(forward, 600, mm) then turnFor(right, 90, degrees).',
+    start: { x: sq[0][0], y: sq[0][1], rot: 0 }, objects: [],
+    zones: [Z(sq[0][0], sq[0][1], 220, 220, 'Start', 'green'), Z(sq[1][0], sq[1][1], 220, 220, '1', 'blue'), Z(sq[2][0], sq[2][1], 220, 220, '2', 'blue'), Z(sq[3][0], sq[3][1], 220, 220, '3', 'blue')],
+    progress(c) { return 'Checkpoints ' + (c.st.seen ? c.st.seen.size : 0) + ' / 3'; },
+    check(c) {
+      c.st.seen = c.st.seen || new Set();
+      for (let i = 1; i <= 3; i++) if (inZ(c.sim.x, c.sim.y, this.zones[i])) c.st.seen.add(i);
+      if (c.st.seen.size === 3 && c.stopped && inZ(c.sim.x, c.sim.y, this.zones[0])) return { ok: true, msg: 'All three checkpoints, and parked back at the start!' };
+      return null;
+    },
+  });
+
+  // 3 ------------------------------------------------------------------
+  const WALL_Y = 500;   // barrier centre; its near edge is WALL_Y + 20
+  C.push({
+    id: 'wall', title: 'Stop before the wall', level: 'Intermediate',
+    goal: 'Drive toward the barrier and stop with a gap of 100–200 mm, using the Distance Sensor. Touching the barrier fails.',
+    hint: 'Drivetrain.drive(forward); then while (Distance7.objectDistance(mm) > 150) { wait(5, msec); } and Drivetrain.stop();',
+    start: { x: CX, y: FH - 250, rot: 0 }, objects: [W(CX, WALL_Y, 1200, 40)],
+    zones: [Z(CX, WALL_Y + 20 + 150, 1200, 100, 'stop the front of the robot here', 'green')],
+    gap: (sim) => (sim.y - sim.ROBOT_LEN / 2) - (WALL_Y + 20),
+    progress(c) { return 'Gap to barrier: ' + mm(this.gap(c.sim)); },
+    check(c) {
+      if (c.sim.bumperState || c.sim.barrierHits > c.st.hits0) return { fail: true, msg: 'The robot touched the barrier. Stop earlier!' };
+      const g = this.gap(c.sim);
+      if (c.stopped && g >= 100 && g <= 200 && Math.abs(((c.sim.rot % 360) + 360) % 360) < 10) return { ok: true, msg: 'Stopped ' + mm(g) + ' from the barrier.' };
+      return null;
+    },
+  });
+
+  // 4 ------------------------------------------------------------------
+  const GOAL4 = Z(CX + 750, CY, 320, 320, 'Goal', 'green');
+  C.push({
+    id: 'push', title: 'Push the block into the goal', level: 'Intermediate',
+    goal: 'Push the red block so its centre ends up inside the green goal.',
+    hint: 'The robot starts facing the block. Drive forward far enough to carry it about 1 m.',
+    start: { x: CX - 750, y: CY, rot: 90 }, objects: [B(CX - 300, CY, 'red', 'target')],
+    zones: [GOAL4],
+    target: (sim) => sim.objects.find((o) => o.tag === 'target'),
+    progress(c) { const b = this.target(c.sim); return b ? 'Block is ' + mm(Math.max(0, Math.hypot(b.x - GOAL4.x, b.y - GOAL4.y))) + ' from the goal centre' : ''; },
+    check(c) {
+      const b = this.target(c.sim);
+      if (b && inZ(b.x, b.y, GOAL4)) return { ok: true, msg: 'Block delivered!' };
+      return null;
+    },
+  });
+
+  // 5 ------------------------------------------------------------------
+  C.push({
+    id: 'slalom', title: 'Slalom without touching', level: 'Intermediate',
+    goal: 'Weave through the three barriers and reach the green finish without touching any barrier.',
+    hint: 'Plan the route on paper: down, up, down, then right. Remember the robot starts facing right, and its heading reads 0° in whatever direction it faces when the program starts, so “down” is turnToHeading(90, degrees).',
+    start: { x: 230, y: CY, rot: 90 },
+    objects: [W(2 * T, 1.75 * T, 40, 3.5 * T), W(4 * T, FH - 1.75 * T, 40, 3.5 * T), W(6 * T, 1.75 * T, 40, 3.5 * T)],
+    zones: [Z(7.5 * T, CY, T - 40, FH - 40, 'Finish', 'green')],
+    progress(c) { return 'Progress: ' + Math.max(0, Math.min(100, Math.round((c.sim.x - 230) / (7 * T - 230) * 100))) + '%'; },
+    check(c) {
+      if (c.sim.barrierHits > c.st.hits0) return { fail: true, msg: 'The robot touched a barrier.' };
+      if (inZ(c.sim.x, c.sim.y, this.zones[0])) return { ok: true, msg: 'Clean run through the slalom!' };
+      return null;
+    },
+  });
+
+  // 6 ------------------------------------------------------------------
+  C.push({
+    id: 'maze', title: 'Solve the maze', level: 'Advanced',
+    goal: 'Get from the bottom-left corner to the green goal in the top-right corner. The path snakes up, down and up again. Touching walls is allowed.',
+    hint: 'Each corridor is 2 tiles (610 mm) wide. Drive up 1219 mm, turn right, drive 610 mm, turn right, drive 1219 mm… or use the Distance Sensor to find each wall.',
+    start: { x: T, y: FH - T, rot: 0 },
+    objects: [W(2 * T, 4 * T, 40, 4 * T), W(4 * T, 2 * T, 40, 4 * T), W(6 * T, 4 * T, 40, 4 * T)],
+    zones: [Z(7 * T, T, 2 * T - 60, 2 * T - 60, 'Goal', 'green')],
+    progress(c) { return 'Distance to goal: ' + mm(Math.hypot(c.sim.x - 7 * T, c.sim.y - T)); },
+    check(c) { return inZ(c.sim.x, c.sim.y, this.zones[0]) ? { ok: true, msg: 'Maze solved!' } : null; },
+  });
+
+  // 7 ------------------------------------------------------------------
+  C.push({
+    id: 'taps', title: 'Count Touch LED taps', level: 'Beginner',
+    goal: 'Write a program that shows "Taps: N" on the Brain screen, counting each Touch LED press. Tap it at least 3 times.',
+    hint: 'Keep an int counter. Use TouchLED2.pressed(onTap) or a while loop with waitUntil, then Brain.Screen.print("Taps: %d", taps);',
+    start: { x: CX, y: CY, rot: 0 }, objects: [], zones: [],
+    shown: (lcd) => { const m = /Taps:\s*(\d+)/.exec(lcd); return m ? Number(m[1]) : null; },
+    progress(c) { const s = this.shown(c.lcd); return 'You tapped ' + c.taps + '× · screen shows ' + (s === null ? 'no "Taps:" yet' : s); },
+    check(c) {
+      if (c.taps >= 3 && this.shown(c.lcd) === c.taps) return { ok: true, msg: 'The Brain counted all ' + c.taps + ' taps correctly.' };
+      return null;
+    },
+  });
+
+  // 8 ------------------------------------------------------------------
+  const GOAL8 = Z(FW - 260, CY, 400, 400, 'Goal', 'green');
+  C.push({
+    id: 'driver', title: 'Driver: 3 blocks in 60 seconds', level: 'Driver',
+    goal: 'Use the Controller to push all three blocks into the green goal within 60 seconds of pressing Run.',
+    hint: 'Load the “Driver control with the IQ Controller” sample, press Run, then drive with W/S and J/L (or the on-screen pad).',
+    start: { x: 400, y: CY, rot: 90 }, objects: [B(900, CY - 450, 'blue', 'target'), B(1250, CY + 420, 'yellow', 'target'), B(1500, CY - 100, 'red', 'target')],
+    zones: [GOAL8], sample: 'driver',
+    count: (sim) => sim.objects.filter((o) => o.tag === 'target' && inZ(o.x, o.y, GOAL8)).length,
+    progress(c) { return 'Blocks in goal: ' + this.count(c.sim) + ' / 3 · ' + Math.max(0, Math.ceil((60000 - c.t) / 1000)) + ' s left'; },
+    check(c) {
+      if (this.count(c.sim) === 3) return { ok: true, msg: 'All three blocks in ' + (c.t / 1000).toFixed(1) + ' s!' };
+      if (c.t > 60000) return { fail: true, msg: 'Time is up: ' + this.count(c.sim) + ' of 3 blocks scored.' };
+      return null;
+    },
+  });
+
+  root.VexChallenges = { list: C, inZone: inZ };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* =====================================================================
  * UI: editor (+autocomplete, API reference), field (+objects), Brain,
  * sensors, controller pad (keyboard / pointer / gamepad), port config
@@ -3192,6 +3412,7 @@ int main() {
   const { Sim, Run, buildApi, DESC, HW, DIST_MAX, DIST_NONE, CTRL_BUTTONS } = window.VexRuntime;
   const { compile, CompileError } = window.VexTranspiler;
   const REF = window.VexApiRef;
+  const CH = window.VexChallenges;
   const $ = (s) => document.querySelector(s);
   const store = {
     get(k, d) { try { const v = localStorage.getItem('vexiqsim.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -3227,10 +3448,8 @@ int main() {
     slalom: { title: 'Slalom course', start: { x: 230, y: CY, rot: 90 }, objects: [
       W(2 * T, 1.75 * T, 40, 3.5 * T), W(4 * T, sim.FH - 1.75 * T, 40, 3.5 * T), W(6 * T, 1.75 * T, 40, 3.5 * T),
       B(sim.FW - 2 * 0.5 * T, CY, 'yellow')] },
-    maze: { title: 'Maze', start: { x: 0.5 * T, y: sim.FH - 0.5 * T, rot: 0 }, objects: [
-      W(T, sim.FH - 2 * T, 40, 4 * T), W(2.5 * T, T, 3 * T, 40), W(2 * T, 4 * T, 2 * T, 40), W(3 * T, 2.5 * T, 40, 3 * T),
-      W(4.5 * T, 4 * T, 3 * T, 40), W(5 * T, 1.5 * T, 40, 3 * T), W(6.5 * T, 2 * T, 3 * T, 40), W(7 * T, 4.5 * T, 40, 3 * T),
-      B(7.5 * T, 0.5 * T, 'green')] },
+    maze: { title: 'Maze', start: { x: T, y: sim.FH - T, rot: 0 }, objects: [
+      W(2 * T, 4 * T, 40, 4 * T), W(4 * T, 2 * T, 40, 4 * T), W(6 * T, 4 * T, 40, 4 * T), B(7 * T, T, 'green')] },
   };
   const BLOCK_COLORS = { red: ['#e5484d', '#8f1d22'], blue: ['#3b82f6', '#1d4a99'], green: ['#22c55e', '#12733a'], yellow: ['#f5c542', '#9a7514'] };
   function loadLayout() {
@@ -3251,10 +3470,9 @@ int main() {
   // while no program is running, edits on the field become the saved layout
   function commitLayout() {
     if (!idle()) return;
-    layout.objects = sim.objects.map((o) => o.type === 'block' ? { type: 'block', x: o.x, y: o.y, color: o.color, rot: o.rot } : { type: 'barrier', x: o.x, y: o.y, w: o.w, h: o.h, rot: o.rot });
+    layout.objects = sim.objects.map((o) => o.type === 'block' ? { type: 'block', x: o.x, y: o.y, color: o.color, rot: o.rot, tag: o.tag } : { type: 'barrier', x: o.x, y: o.y, w: o.w, h: o.h, rot: o.rot });
     layout.start = { x: sim.start.x, y: sim.start.y, rot: sim.start.rot };
-    layout.preset = 'custom';
-    $('#preset').value = 'custom';
+    if (!challenge) { layout.preset = 'custom'; $('#preset').value = 'custom'; }
     saveLayout();
   }
 
@@ -3399,7 +3617,7 @@ int main() {
   const samples = window.VexSamples;
   const sampleSel = $('#sample');
   sampleSel.innerHTML = '<option value="">Load a sample…</option>' + samples.map((s) => '<option value="' + s.id + '">' + s.title + '</option>').join('');
-  const editor = makeEditor($('#editor'), store.get('code', samples[0].code));
+  const editor = makeEditor($('#editor'), store.get('code', samples.find((s) => s.id === 'main').code));
   let saveT = 0;
   editor.onChange(() => { editor.unmark('errline'); clearTimeout(saveT); saveT = setTimeout(() => store.set('code', editor.get()), 400); });
   let replaceArmed = { id: null, t: 0 };
@@ -3583,6 +3801,8 @@ int main() {
       editor.blur();
       log('This program uses the Controller: drive with the on-screen pad, your keyboard (W/S, J/L, …) or a USB gamepad.', 'info');
     }
+    challengeStart();
+    if (chState) chState.run = run;
     run.start(r.program, buildApi(run));
     setStatus('running', 'Running');
   }
@@ -3619,7 +3839,7 @@ int main() {
   }
   let ledDownAt = 0;
   holdable($('#led'), 'touch',
-    () => { ledDownAt = performance.now(); },
+    () => { ledDownAt = performance.now(); if (chState && !idle()) chState.taps++; },
     () => {
       const ms = performance.now() - ledDownAt;
       $('#ledTime').textContent = (ms / 1000).toFixed(2) + ' s';
@@ -3769,17 +3989,21 @@ int main() {
   /* ------------------------------------------------------------ field tools */
   let sel = -1;
   const presetSel = $('#preset');
-  presetSel.innerHTML = Object.keys(PRESETS).map((k) => '<option value="' + k + '">Field: ' + PRESETS[k].title + '</option>').join('') + '<option value="custom">Field: your custom layout</option>';
-  presetSel.value = PRESETS[layout.preset] ? layout.preset : 'custom';
+  function renderPresets() {
+    presetSel.innerHTML = (challenge ? '<option value="challenge">Field: challenge “' + challenge.title + '”</option>' : '') +
+      Object.keys(PRESETS).map((k) => '<option value="' + k + '">Field: ' + PRESETS[k].title + '</option>').join('') + '<option value="custom">Field: your custom layout</option>';
+    presetSel.value = challenge ? 'challenge' : PRESETS[layout.preset] ? layout.preset : 'custom';
+  }
   presetSel.addEventListener('change', () => {
     const p = PRESETS[presetSel.value];
     if (!p) return;
     stopProgram();
+    if (challenge) { challenge = null; chState = null; renderChallenge(); }
     layout = { preset: presetSel.value, start: clone(p.start), objects: clone(p.objects) };
     saveLayout(); applyLayout();
     if (idle()) setStatus('', 'Ready');
   });
-  function updateObjButtons() { $('#rotObj').disabled = sel < 0; $('#delObj').disabled = sel < 0; }
+  function updateObjButtons() { $('#rotObj').hidden = sel < 0; $('#delObj').hidden = sel < 0; }
   function freeSpot(w, h) {
     for (let i = 0; i < 40; i++) {
       const x = 200 + Math.random() * (sim.FW - 400), y = 200 + Math.random() * (sim.FH - 400);
@@ -3810,9 +4034,196 @@ int main() {
     if (idle()) { sim.resetPose(); sim.collide(); }
     commitLayout();
   });
+  document.addEventListener('click', (e) => { const m = document.querySelector('details.menu[open]'); if (m && !m.contains(e.target)) m.open = false; });
   $('#field').addEventListener('keydown', (e) => {
     if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0) { e.preventDefault(); deleteSel(); }
   });
+
+
+  /* ------------------------------------------------------------ challenges */
+  let challenge = null, chState = null;
+  const chDone = new Set(store.get('challengesDone', []));
+  if (typeof layout.preset === 'string' && layout.preset.startsWith('challenge:')) challenge = CH.list.find((c) => 'challenge:' + c.id === layout.preset) || null;
+  function renderChallengeList() {
+    const list = $('#chList');
+    list.textContent = '';
+    CH.list.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chCard';
+      const t = document.createElement('b'); t.textContent = c.title;
+      const lv = document.createElement('span'); lv.className = 'lvl'; lv.textContent = c.level; t.appendChild(lv);
+      const d = document.createElement('span'); d.className = 'd'; d.textContent = c.goal;
+      b.append(t, d);
+      if (chDone.has(c.id)) { const k = document.createElement('span'); k.className = 'done'; k.textContent = '✓ Completed'; b.appendChild(k); }
+      b.addEventListener('click', () => { setChallenge(c.id); toggleChPanel(false); });
+      list.appendChild(b);
+    });
+    $('#chCount').textContent = chDone.size + '/' + CH.list.length;
+  }
+  function toggleChPanel(open) {
+    $('#chPanel').hidden = !open; $('#chScrim').hidden = !open;
+    $('#chOpen').setAttribute('aria-expanded', String(open));
+    if (!open) $('#chOpen').focus();
+    if (open) { renderChallengeList(); const f = $('#chList .chCard'); if (f) f.focus(); }
+  }
+  function setChallenge(id) {
+    const c = CH.list.find((x) => x.id === id);
+    if (!c) return;
+    stopProgram();
+    challenge = c; chState = null;
+    layout = { preset: 'challenge:' + c.id, start: clone(c.start), objects: clone(c.objects) };
+    saveLayout(); applyLayout(); renderPresets(); renderChallenge();
+    if (idle()) setStatus('', 'Ready');
+    log('Challenge: ' + c.title + ' – ' + c.goal, 'info');
+  }
+  function exitChallenge() {
+    stopProgram();
+    challenge = null; chState = null;
+    layout = { preset: 'starter', start: clone(PRESETS.starter.start), objects: clone(PRESETS.starter.objects) };
+    saveLayout(); applyLayout(); renderPresets(); renderChallenge();
+  }
+  function setChStatus(text, kind) { const el = $('#chStatus'); setText(el, text); el.className = 'chStatus ' + (kind || ''); }
+  function renderChallenge() {
+    const ban = $('#chBanner');
+    ban.hidden = !challenge;
+    if (!challenge) return;
+    setText($('#chTitle'), challenge.title); setText($('#chLevel'), challenge.level); setText($('#chGoal'), challenge.goal);
+    setText($('#chHint'), challenge.hint); $('#chHint').hidden = true; $('#chHintBtn').setAttribute('aria-expanded', 'false');
+    $('#chSample').hidden = !challenge.sample;
+    if (chDone.has(challenge.id)) setChStatus('✓ You have completed this one. Press Run to try again.', 'ok');
+    else setChStatus('Write your program, then press Run.', '');
+  }
+  $('#chOpen').addEventListener('click', () => toggleChPanel($('#chPanel').hidden));
+  $('#chClose').addEventListener('click', () => toggleChPanel(false));
+  $('#chScrim').addEventListener('click', () => toggleChPanel(false));
+  $('#chPanel').addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleChPanel(false); });
+  $('#chExit').addEventListener('click', exitChallenge);
+  $('#chHintBtn').addEventListener('click', () => { const h = $('#chHint'); h.hidden = !h.hidden; $('#chHintBtn').setAttribute('aria-expanded', String(!h.hidden)); });
+  $('#chSample').addEventListener('click', () => {
+    const s = challenge && samples.find((x) => x.id === challenge.sample);
+    if (!s) return;
+    const cur = editor.get();
+    if (cur.trim() && !samples.some((x) => x.code === cur)) store.set('code.backup', cur);
+    editor.set(s.code); store.set('code', s.code);
+    log('Loaded sample: ' + s.title + (cur.trim() && !samples.some((x) => x.code === cur) ? ' (your previous code was backed up – use Open › “Restore backup” in the Output panel if you need it)' : ''), 'info');
+  });
+  function challengeStart() {
+    if (!challenge) { chState = null; return; }
+    chState = { st: { hits0: sim.barrierHits }, t0: performance.now(), still: null, taps: 0, result: null, endedAt: 0 };
+    setChStatus('Running… ' + (challenge.progress ? '' : ''), '');
+  }
+  function challengeTick() {
+    if (!challenge || !chState || chState.result || !run || run !== chState.run) return;
+    const now = performance.now();
+    const moving = Math.abs(sim.speed) > 0.5 || Math.abs(sim.gyroRate) > 0.5;
+    if (moving) chState.still = null; else if (chState.still === null) chState.still = now;
+    const lcdText = run.brainObj ? run.brainObj.Screen.textLines().join('\n') : '';
+    const ctx = { sim, t: now - chState.t0, st: chState.st, stopped: chState.still !== null && now - chState.still >= 400, lcd: lcdText, taps: chState.taps, ended: run.ended };
+    let r = null;
+    try { r = challenge.check(ctx); } catch (e) { r = null; }
+    if (!r && run.ended) {
+      if (!chState.endedAt) chState.endedAt = now;
+      if (now - chState.endedAt > 600) {
+        const why = run.endKind === 'stopped' ? null : { fail: true, msg: 'The program ended before the goal was reached.' };
+        if (!why) { chState.result = { stopped: true }; setChStatus('Stopped. Press Run to try again.', ''); return; }
+        r = why;
+      }
+    }
+    if (r && r.ok) {
+      chState.result = r;
+      chDone.add(challenge.id); store.set('challengesDone', Array.from(chDone)); $('#chCount').textContent = chDone.size + '/' + CH.list.length;
+      setChStatus('✓ Challenge complete! ' + r.msg, 'ok');
+      log('✓ Challenge complete: ' + challenge.title + ' – ' + r.msg, 'info');
+      return;
+    }
+    if (r && r.fail) {
+      chState.result = r;
+      setChStatus('✗ ' + r.msg + ' Press Run to try again.', 'fail');
+      log('✗ Challenge failed: ' + r.msg, 'warn');
+      if (!run.ended) run.halt('Challenge failed', 'error');
+      return;
+    }
+    if (challenge.progress && (frame & 7) === 0) setChStatus('Running · ' + challenge.progress(ctx), '');
+  }
+  function drawZones(c) {
+    if (!challenge) return;
+    const COL = { green: ['rgba(33,196,93,.20)', '#1ea653'], blue: ['rgba(61,139,255,.18)', '#3d7ee8'] };
+    challenge.zones.forEach((z) => {
+      const [f, s] = COL[z.color] || COL.green;
+      c.fillStyle = f; c.fillRect(z.x - z.w / 2, z.y - z.h / 2, z.w, z.h);
+      c.setLineDash([22, 14]); c.strokeStyle = s; c.lineWidth = 7; c.strokeRect(z.x - z.w / 2, z.y - z.h / 2, z.w, z.h); c.setLineDash([]);
+      if (z.label) {
+        c.fillStyle = s; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const size = Math.min(64, Math.max(34, z.h * 0.35));
+        c.font = '600 ' + size + 'px Inter, sans-serif';
+        c.fillText(z.label, z.x, z.y, z.w - 20);
+        c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------ open / save / share */
+  function b64url(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64url(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  async function packCode(text) {
+    const bytes = new TextEncoder().encode(text);
+    if (window.CompressionStream) {
+      try { const st = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw')); return 'z' + b64url(new Uint8Array(await new Response(st).arrayBuffer())); } catch (e) { /* fall through */ }
+    }
+    return 'u' + b64url(bytes);
+  }
+  async function unpackCode(s) {
+    const kind = s[0], data = unb64url(s.slice(1));
+    if (kind === 'z') { const st = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return await new Response(st).text(); }
+    return new TextDecoder().decode(data);
+  }
+  function backupAndSet(text, what) {
+    const cur = editor.get();
+    const hadOwn = cur.trim() && !samples.some((x) => x.code === cur) && cur !== text;
+    if (hadOwn) store.set('code.backup', cur);
+    editor.set(text); store.set('code', text);
+    const el = addLine(what + (hadOwn ? ' Your previous code was backed up – click here to restore it.' : ''), 'info');
+    if (hadOwn) { el.classList.add('link'); el.addEventListener('click', () => { const b = store.get('code.backup', null); if (b) { editor.set(b); store.set('code', b); log('Restored your previous code.', 'info'); } }); }
+  }
+  $('#saveBtn').addEventListener('click', () => {
+    try {
+      const url = URL.createObjectURL(new Blob([editor.get()], { type: 'text/x-c++src' }));
+      const aEl = document.createElement('a'); aEl.href = url; aEl.download = 'main.cpp';
+      document.body.appendChild(aEl); aEl.click(); aEl.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      log('Downloaded main.cpp. In VEXcode IQ, paste it over the code in your project.', 'info');
+    } catch (e) { log('Your browser blocked the download. Select all the code (Ctrl+A), copy it, and paste it into VEXcode instead.', 'warn'); }
+  });
+  $('#openBtn').addEventListener('click', () => $('#openFile').click());
+  $('#openFile').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (f.size > 1024 * 1024) { log('That file is too big to be a program (over 1 MB).', 'error'); return; }
+    let text = await f.text();
+    try { const j = JSON.parse(text); if (j && typeof j.textContent === 'string') text = j.textContent; else if (j && typeof j === 'object') { log('That file is a project file without C++ text in it. Open the .cpp file instead.', 'error'); return; } } catch (x) { /* plain text */ }
+    backupAndSet(text, 'Opened ' + f.name + '.');
+  });
+  $('#shareBtn').addEventListener('click', async () => {
+    const packed = await packCode(editor.get());
+    const base = location.href.split('#')[0];
+    const link = base + '#' + (challenge ? 'ch=' + challenge.id + '&' : '') + 'code=' + packed;
+    let copied = false;
+    try { await navigator.clipboard.writeText(link); copied = true; } catch (e) { copied = false; }
+    log(copied ? 'Share link copied! Anyone who opens it gets this exact code' + (challenge ? ' and challenge' : '') + '.' : 'Copy this link to share your code:', 'info');
+    if (!copied) { addLine(link, 'out'); }
+    if (link.length > 8000) log('This link is very long (' + link.length + ' characters). Some chat apps may cut it off – the Save button is safer for big programs.', 'warn');
+  });
+  async function loadFromHash() {
+    const h = location.hash.slice(1);
+    if (!h || h.indexOf('=') < 0) return;
+    const p = new URLSearchParams(h);
+    try {
+      if (p.get('ch')) setChallenge(p.get('ch'));
+      if (p.get('code')) backupAndSet(await unpackCode(p.get('code')), 'Opened shared code from the link.');
+    } catch (e) { log('This share link looks damaged, so it could not be opened.', 'error'); }
+    try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { /* sandboxed */ }
+  }
 
   /* ------------------------------------------------------------ field rendering */
   const fc = $('#field'), fctx = fc.getContext('2d');
@@ -3826,10 +4237,14 @@ int main() {
     if (h > bh && bh > 50) { h = bh; w = bh * tw / th; }
     w = Math.max(200, Math.floor(w)); h = Math.floor(w * th / tw);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (fc.width === pw && fc.height === ph) return;      // unchanged: don't clear the canvas
     fc.style.width = w + 'px'; fc.style.height = h + 'px';
-    fc.width = Math.round(w * dpr); fc.height = Math.round(h * dpr);
+    fc.width = pw; fc.height = ph;
     view.dpr = dpr; view.s = fc.width / tw; view.ox = M * view.s; view.oy = M * view.s;
+    if (typeof drawField === 'function' && bgReady) drawField();   // repaint right away after a resize
   }
+  let bgReady = false;
   const fieldRO = new ResizeObserver(fitField);
   fieldRO.observe($('#fieldWrap'));
 
@@ -3882,6 +4297,7 @@ int main() {
     c.strokeStyle = 'rgba(61,139,255,.5)'; c.lineWidth = 6;
     c.beginPath(); c.arc(sim.start.x, sim.start.y, 60, 0, 6.283); c.stroke();
     c.beginPath(); c.moveTo(sim.start.x, sim.start.y); c.lineTo(sim.start.x + Math.sin(rad(sim.start.rot)) * 60, sim.start.y - Math.cos(rad(sim.start.rot)) * 60); c.stroke();
+    drawZones(c);
     if ($('#showTrail').checked && sim.trail.length > 1) {
       c.strokeStyle = 'rgba(31,111,255,.75)'; c.lineWidth = 9; c.lineJoin = 'round'; c.lineCap = 'round';
       c.beginPath(); c.moveTo(sim.trail[0][0], sim.trail[0][1]);
@@ -4040,6 +4456,7 @@ int main() {
     updateController();
     sim.sync();
     drawField();
+    challengeTick();
     if ((frame++ & 1) === 0) updatePanel();
     if (run && !run.ended && run.L !== lastExec) {
       editor.unmark('execline');
@@ -4050,10 +4467,14 @@ int main() {
   }
   setInterval(() => sim.sync(), 10);
   applyLayout();
+  renderPresets(); renderChallenge(); renderChallengeList();
+  bgReady = true;
   fitField();
   requestAnimationFrame(loop);
+  loadFromHash();
+  window.addEventListener('hashchange', loadFromHash);
 
-  window.__vexsim = { sim, get run() { return run; }, editor, runProgram, stopProgram, PRESETS, get layout() { return layout; } };
+  window.__vexsim = { sim, get run() { return run; }, editor, runProgram, stopProgram, PRESETS, get layout() { return layout; }, setChallenge, exitChallenge, get challenge() { return challenge; }, get chState() { return chState; }, packCode, unpackCode };
 })();
 
 </script>
